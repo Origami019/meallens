@@ -17,7 +17,7 @@
 - 今日页：热量环、蛋白/脂肪/碳水进度条、记录列表、空态（目标为示意值，M3 替换）
 - 历史页：按日切换、当日汇总、详情底部弹层、编辑入口、删除撤销
 - Room 1→2 迁移仪器测试：真机通过（1 test / 0 failures）
-- GitHub Actions：JDK 25 + lint + 单测 + assembleDebug
+- GitHub Actions：CI 绿（JDK 25 + lint + 单测 + assembleDebug）
 
 后续：
 

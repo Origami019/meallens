@@ -1,0 +1,313 @@
+# 07 · 路线图与任务清单
+
+> 状态：v1.0（2026-10-24）｜适用版本：v0.1｜相关：[01 产品](01-product-design.md)、[03 架构](03-architecture.md)、[08 质量](08-quality-and-risks.md)
+
+## 1. 估算假设
+
+- 单人开发 + AI 辅助；每天 4–6 小时有效时间；周末可多投入。
+- 不含等待模型/服务器/商店审核；不含设计稿返工。
+- 机器当前**没有** JDK / Android Studio / Android SDK，构建依赖 GitHub Actions 或后装的本地环境。
+- 总量 **19 人日**，加 20% 缓冲约 **23 人日**；预计 4–5 周（业余），全职约 3 周。
+
+## 2. 里程碑
+
+| 里程碑 | 目标 | 人日 | 依赖 | 完成标志 |
+|---|---|---|---|---|
+| M0 | 文档包 | 0.5 | — | 9 个文件、交叉一致 |
+| M0.5 | 两家模型实测 | 0.5 | 两个 Key | ✅ 2026-10-24 完成；两家通过，DeepSeek 需 thinking disabled |
+| M1 | 工程骨架 + CI | 1.5 | M0.5 | ✅ 完成：构建/单测/lint/模拟器通过；GitHub Actions 已绿 |
+| M2 | 本地数据 + 手动记录 + 今日 | 2.0 | M1 | ✅ 2026-10-28 完成；真机 1→2 迁移测试通过 |
+| M3 | 引导 + 减脂目标 | 1.5 | M2 | 两个算例单测通过 |
+| M4 | 模型配置 + 相机 + 识别 | 3.0 | M3 | 配 Key→测试→拍照→入账 |
+| M5 | 三餐推荐 + 离线 + 采纳 | 2.5 | M4 | 3×2、换一换免费、采纳生成记录 |
+| M6 | 历史/趋势/周复盘 | 2.0 | M5 | 图表正确、平台期建议可复算 |
+| M7 | WebDAV 备份/恢复 | 1.5 | M6 | Nextcloud/坚果云实测可恢复 |
+| M8 | 设置/导出/提醒/打磨 | 1.5 | M7 | 设置完整、CSV 可打开 |
+| M9 | 测试/无障碍/v0.1 发布 | 2.5 | M8 | 签名 APK + 校验和 + Release |
+
+## 3. 任务清单
+
+> 每个任务 ≤1 人日；完成后勾选，并在 PR/提交里写验收证据（截图、测试名、日志）。
+
+### M0 · 文档（0.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M0-01 | 完成 README + docs 01–08 | 0.5 | 链接全通；表名/公式/页面号/里程碑号一致；无真实 Key |
+
+> 自检（相对链接、表名、公式、页面号、未处理的待定标记）已包含在 M0-01 内；M0 合计 0.5。
+
+### M0.5 · API 实测（0.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M0.5-01 | DeepSeek 文字 + 图片 + 三餐 JSON | 0.25 | ✅ `deepseek-flash` + `thinking:disabled`；三项均通过，记录见 04 §14 |
+| M0.5-02 | 通义千问文字 + 图片 + 三餐 JSON | 0.25 | ✅ `qwen3-omni-flash`；无需业务空间；三项均通过 |
+| M0.5-03 | 决策并更新 `ModelCatalog` 默认值 | — | ✅ 04/README/03 已与实际一致 |
+
+**门禁（已通过）**：两家均可作为 v0.1 预设；M4 必须把 DeepSeek 的 `thinking: {"type":"disabled"}` 合并进请求体，否则 content 为空。
+
+### M1 · 工程骨架（1.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M1-01 | 创建 Compose 工程、Version Catalog、Hilt、Room 空库、compileSdk 37/target 36/JDK 25 | 0.5 | ✅ `assembleDebug` 成功；包名/版本/compile 37/target 36/min 26 已用 aapt 校验 |
+| M1-02 | M3 主题、颜色/字体 tokens、深色/动态色 | 0.5 | ✅ 浅/深色与动态色开关模拟器截图通过 |
+| M1-03 | 导航壳（4 Tab + S-01/S-04 占位）、自适应导航（compact 底栏 / ≥600dp NavigationRail）、CI workflow | 0.5 | ✅ 四 Tab/FAB/宽屏 Rail 模拟器通过；构建/单测/lint 绿；GitHub Actions 已绿 |
+
+### M2 · 本地数据（2.0）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M2-01 | 10 张表 Entity/DAO/迁移、schema 导出 | 0.5 | ✅ 真机 1→2 迁移测试通过：1 test / 0 failures；旧 app_meta 保留，weight_log 可写 |
+| M2-02 | 手动录入 + 常吃复用 + 列表 | 0.5 | ✅ 新增/编辑/删除/今日列表/最近记录复用已实测；复用来源为最近记录，不是频次统计 |
+| M2-03 | 今日聚合、热量环、宏量、空态 | 0.5 | ✅ 今日总热量/热量环/宏量进度条/空态已实测；目标暂用示意 2000/120/60/250，M3 替换 |
+| M2-04 | 历史列表/日历、详情、删除撤销 | 0.5 | ✅ 按日切换/详情弹层/编辑入口/删除撤销（Long Snackbar）已实测；日期导航不是月历 |
+
+### M3 · 引导与目标（1.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M3-01 | S-01 六步 UI、校验、草稿、跳过 | 0.5 | 杀进程恢复；非法输入 inline 提示 |
+| M3-02 | `NutritionCalculator` + N-01…N-20 单测 | 0.5 | 05 §12 全绿；阻断原因枚举 |
+| M3-03 | 档案/目标设置、重算确认、今日快照 | 0.5 | 改体重/活动量后从今天生效，历史不变 |
+
+### M4 · 模型与拍照（3.0）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M4-01 | `ModelCatalog`、SecretStore/Keystore、DataStore 加密 | 0.5 | DeepSeek 预设含 `thinking:disabled`；重启后 Key 可用；日志无明文 |
+| M4-02 | `AiClient` + DTO + `JsonExtractor` + 错误映射 + `ai_call` | 0.5 | 合并 `extraBody`；Mock 200/401/402/404/429/500/空 content/坏 JSON |
+| M4-03 | S-11 两张卡片、Key、测试连接、高级 ID、用量 | 0.5 | 两家文字/图片测试通过；切模型；仅文字状态 |
+| M4-04 | CameraX/相册、压缩、EXIF、缩略图、dHash | 0.5 | 1024/82 上传；本地 1280+320；无 EXIF |
+| M4-05 | `vision-v1` 提示词、Schema、校验、修复 | 0.5 | 04 §6.5 全部规则有单测 |
+| M4-06 | S-06 结果编辑、重算、保存/撤销、失败兜底 | 0.5 | 改克数实时重算；保存后今日更新 |
+
+### M5 · 三餐（2.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M5-01 | `plan-v1` 提示词、解析、校验、过敏过滤 | 0.5 | 04 §7.5 规则单测；失败修复 1 次 |
+| M5-02 | `starter_plans.json` 7 天 × 3 餐 × 2 方案 | 0.25 | 无 Key 可用；热量接近目标 |
+| M5-03 | S-03 页面、餐卡、换一换、做法 Sheet | 1.0 | 3 餐渲染；切换不调用 API；做法完整 |
+| M5-04 | “我吃了”采纳事务、计划状态、替换 | 0.5 | 生成 `source=PLAN` 记录；不自动记已吃 |
+| M5-05 | 重新生成确认、错误/离线回退、成本提示 | 0.25 | 二次确认；失败用示例；不重复计费 |
+
+### M6 · 趋势与复盘（2.0）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M6-01 | 体重记录、快捷添加、单位换算 | 0.5 | 一天一条；公制/英制正确 |
+| M6-02 | 历史日历热力、月度切换 | 0.5 | 月份切换；选中日期列表正确 |
+| M6-03 | 趋势页折线/柱状/蛋白达标 | 0.5 | 7/30/90 天；空态；目标线 |
+| M6-04 | 周复盘算法、卡片、调整目标 | 0.5 | 平台期/过快/记录不足三类；确认才改 |
+
+### M7 · 备份（1.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M7-01 | `BackupCrypto`、CLB1 容器、manifest/data | 0.5 | roundtrip/错误口令/篡改/截断测试 |
+| M7-02 | `WebDavClient`、5 步测试连接、XML 解析 | 0.5 | 207/401/403/507/超时；MOVE 405 回退 |
+| M7-03 | S-12 配置/备份/恢复、自动 Worker | 0.5 | Nextcloud/坚果云实测；干净安装恢复 |
+
+### M8 · 设置与打磨（1.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M8-01 | 设置分组、关于/隐私/开源许可 | 0.5 | S-10/S-13 完整；链接可打开 |
+| M8-02 | CSV 导出（宽表、BOM、分享） | 0.25 | Excel 打开无乱码；不含 Key |
+| M8-03 | 早/午/晚提醒、通知权限 | 0.25 | 开关生效；拒绝权限不崩溃 |
+| M8-04 | 单位、主题、动态色、空/错状态统一 | 0.5 | 02 §10 清单通过 |
+
+### M9 · 测试与发布（2.5）
+
+| ID | 任务 | 人日 | 验收 |
+|---|---|---|---|
+| M9-01 | 单元 + 集成测试补齐（Room/AI/备份） | 0.75 | 覆盖率核心域 ≥70%；CI 绿 |
+| M9-02 | Compose UI 测试 + 无障碍扫描 | 0.5 | 拍照→保存、换一换、模型切换；TalkBack 手动通过 |
+| M9-03 | AI 回归 20 图 + 10 次三餐 | 0.5 | 指标达 08 §6；记录 prompt_version |
+| M9-04 | 签名、Release workflow、Release notes | 0.5 | tag 产出 APK + sha256；Obtainium 可识别 |
+| M9-05 | 真机矩阵/升级/恢复/性能 | 0.25 | 08 §7/§8 清单通过 |
+
+## 4. GitHub 仓库与发布
+
+### 4.1 仓库初始化
+
+```bash
+git init
+git add .
+git commit -m "docs: v0.1 product and technical design"
+gh repo create meallens --public --source=. --push
+```
+
+- 仓库名 `meallens`；描述“减脂期的拍照记热量 + 三餐规划 Android App”。
+- License：MIT（M1 添加 `LICENSE`）。
+- `.gitignore`：
+
+```text
+*.iml
+.gradle/
+.idea/
+build/
+local.properties
+*.jks
+*.keystore
+keystore.properties
+secrets.properties
+```
+
+- Topics：`android`, `compose`, `material3`, `calorie-tracker`, `meal-planning`, `byok`。
+
+### 4.2 CI
+
+`.github/workflows/android.yml`：
+
+```yaml
+name: android
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew
+      - run: ./gradlew lintDebug testDebugUnitTest assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
+```
+
+### 4.3 签名与 Release
+
+生成 keystore（只做一次，离线备份）：
+
+```bash
+keytool -genkeypair -v \
+  -keystore meallens-release.jks \
+  -keyalg RSA -keysize 4096 -validity 10000 \
+  -alias meallens
+base64 -w0 meallens-release.jks > meallens-release.jks.b64
+```
+
+GitHub Secrets：`KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+`app/build.gradle.kts` 从环境变量读取；没有 secrets 时只构建 debug。
+
+`release.yml`（tag `v*`）要点：
+
+```yaml
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+steps:
+  - checkout
+  - setup-java 21
+  - echo "$KEYSTORE_BASE64" | base64 -d > release.jks
+  - ./gradlew assembleRelease
+  - sha256sum app/build/outputs/apk/release/*.apk > SHA256SUMS.txt
+  - uses: softprops/action-gh-release@v2
+    with:
+      files: |
+        app/build/outputs/apk/release/*.apk
+        SHA256SUMS.txt
+```
+
+- `versionCode` 每次发布 +1；`versionName` 与 tag 一致（`0.1.0`）。
+- Release notes：新增/修复/已知问题/隐私说明。
+- 不把 keystore/密码提交仓库；丢失 keystore 将无法覆盖升级（只能卸载重装）。
+
+### 4.4 分发
+
+- GitHub Releases 提供签名 APK。
+- [Obtainium](https://github.com/ImranR98/Obtainium)：添加仓库 URL，订阅 Releases；同一签名才能覆盖安装。
+- F-Droid：v0.1 后再评估；无 GMS/Firebase，代码 FOSS，满足基本条件；需要 metadata 与可复现构建。
+- 不做 Play/国内商店（用户暂不需要）。
+
+## 5. 本地环境（可选）
+
+> 当前机器没有 JDK/Android Studio/SDK；可以先只用 GitHub Actions 出 APK。要真机调试时按本节安装。
+
+1. 安装 Android Studio（最新稳定版，自带 JDK 25）；项目 `jvmTarget=21`，不需要单独装 JDK 21。
+2. SDK Manager 安装：Platform 37（Android 17）、Build-Tools 36（若 AGP 要求则补 37）、Platform-Tools、Emulator（可选）。
+3. `local.properties`：
+
+```properties
+sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
+```
+
+4. 国内镜像（`settings.gradle.kts`）：
+
+```kotlin
+pluginManagement {
+    repositories {
+        maven("https://maven.aliyun.com/repository/gradle-plugin")
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        maven("https://maven.aliyun.com/repository/google")
+        maven("https://maven.aliyun.com/repository/public")
+        google()
+        mavenCentral()
+    }
+}
+```
+
+5. `gradle/wrapper/gradle-wrapper.properties` 可换腾讯/阿里镜像分发地址（以可用为准）。
+6. 构建/安装：
+
+```bash
+./gradlew assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+7. 没有本地 SDK：push 后在 Actions 的 `app-debug` artifact 下载安装。
+
+## 6. 发布检查单（v0.1）
+
+- [ ] `./gradlew lintDebug testDebugUnitTest assembleDebug` 本地/CI 绿。
+- [ ] 版本号、CHANGELOG、Release notes。
+- [ ] 签名 APK + `SHA256SUMS.txt`。
+- [ ] 干净安装 + 覆盖安装（同签名）。
+- [ ] 引导 90 秒内完成；跳过 Key 仍可手动记录。
+- [ ] 两家模型至少一家通过文字/图片测试；另一家失败有明确提示。
+- [ ] 拍照→保存→今日汇总→历史→趋势全链路。
+- [ ] 三餐 3×2、换一换、看做法、采纳、离线示例。
+- [ ] WebDAV 备份→卸载→重装→恢复；错误口令提示正确。
+- [ ] 深色/动态色/200% 字体/横屏/低端机。
+- [ ] 隐私说明、非医疗声明、开源许可可打开。
+- [ ] README 截图、安装步骤、已知问题。
+
+## 7. 延期与风险
+
+| 风险 | 影响 | 应对 |
+|---|---|---|
+| DeepSeek 未带 thinking disabled → content 空 | M4 图片/三餐失败 | 请求体固定合并 `{"thinking":{"type":"disabled"}}`；200 空 content 归为错误 |
+| Qwen 业务空间（已排除） | — | M0.5 验证标准兼容端点即可，无需字段 |
+| 模型改版导致 thinking 参数失效 | 请求 400/空 content | 高级模型 ID 覆盖；切换另一家；必要时发版更新 `ModelCatalog` |
+| WebDAV 服务商差异 | M7 延期 | 先 Nextcloud 自测，再坚果云；MOVE 405 回退 |
+| 没有本地 SDK | 调试慢 | 先靠 CI + 真机安装；需要时再装 Android Studio |
+| 范围膨胀 | 延期 | 严格 P0；P1/P2 记入 08 backlog，不插入 v0.1 |
+| AI 费用 | 心理压力 | 日限额；开发期用离线示例/Fake；M0.5 只跑几次 |
+| 单人精力 | 中途停摆 | 每个里程碑可发布；M4 后即可日常自用 |
+
+## 8. v0.1 之后（P1/P2）
+
+- **P1**：条形码/包装营养表、内置食物库、模糊检测、多图、计划 vs 实际 adherence、小组件、英文、周计划/购物清单。
+- **P2**：自适应 TDEE、多设备同步、语音、穿戴、社区菜品库、维持期、iOS。
+- 每个 P1 功能先写一页设计，再进 backlog；不直接插队。
