@@ -15,7 +15,7 @@
 |---|---|---|---|---|
 | M0 | 文档包 | 0.5 | — | 9 个文件、交叉一致 |
 | M0.5 | 两家模型实测 | 0.5 | 两个 Key | ✅ 2026-10-24 完成；两家通过，DeepSeek 需 thinking disabled |
-| M1 | 工程骨架 + CI | 1.5 | M0.5 | ✅ 本地完成：构建/单测/lint/模拟器通过；CI 文件就绪，待推送 GitHub |
+| M1 | 工程骨架 + CI | 1.5 | M0.5 | ✅ 完成：构建/单测/lint/模拟器通过；GitHub Actions 已绿 |
 | M2 | 本地数据 + 手动记录 + 今日 | 2.0 | M1 | ✅ 2026-10-28 完成；真机 1→2 迁移测试通过 |
 | M3 | 引导 + 减脂目标 | 1.5 | M2 | 两个算例单测通过 |
 | M4 | 模型配置 + 相机 + 识别 | 3.0 | M3 | 配 Key→测试→拍照→入账 |
@@ -53,7 +53,7 @@
 |---|---|---|---|
 | M1-01 | 创建 Compose 工程、Version Catalog、Hilt、Room 空库、compileSdk 37/target 36/JDK 25 | 0.5 | ✅ `assembleDebug` 成功；包名/版本/compile 37/target 36/min 26 已用 aapt 校验 |
 | M1-02 | M3 主题、颜色/字体 tokens、深色/动态色 | 0.5 | ✅ 浅/深色与动态色开关模拟器截图通过 |
-| M1-03 | 导航壳（4 Tab + S-01/S-04 占位）、自适应导航（compact 底栏 / ≥600dp NavigationRail）、CI workflow | 0.5 | ✅ 四 Tab/FAB/宽屏 Rail 模拟器通过；构建/单测/lint 绿；CI 待推送 |
+| M1-03 | 导航壳（4 Tab + S-01/S-04 占位）、自适应导航（compact 底栏 / ≥600dp NavigationRail）、CI workflow | 0.5 | ✅ 四 Tab/FAB/宽屏 Rail 模拟器通过；构建/单测/lint 绿；GitHub Actions 已绿 |
 
 ### M2 · 本地数据（2.0）
 
