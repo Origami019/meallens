@@ -1,0 +1,71 @@
+# 轻刻 MealLens · Android
+
+减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
+
+## 当前进度：M1 + M2 完成
+
+已完成：
+
+- Kotlin + Jetpack Compose，单 `:app` 模块
+- `compileSdk 37`（Android 17）/ `targetSdk 36` / `minSdk 26`，`jvmTarget 21`
+- Material 3 主题：橄榄绿 / 琥珀 fallback、深色、动态取色开关
+- 4 个 Tab：今日 / 三餐 / 记录 / 我的；相机 FAB
+- 宽屏（≥600dp）自动切换 NavigationRail
+- Hilt + Room：10 张表（schema 2）、基础 DAO、1→2 AutoMigration、Hilt DAO providers
+- 手动录入/编辑/删除：餐次、名称、热量、三大宏量；点击记录编辑，垃圾桶确认删除
+- 常吃复用：新增页显示最近吃过的记录，点 chip 自动回填
+- 今日页：热量环、蛋白/脂肪/碳水进度条、记录列表、空态（目标为示意值，M3 替换）
+- 历史页：按日切换、当日汇总、详情底部弹层、编辑入口、删除撤销
+- Room 1→2 迁移仪器测试：真机通过（1 test / 0 failures）
+- GitHub Actions：JDK 25 + lint + 单测 + assembleDebug
+
+后续：
+
+- M3–M7：引导/目标、AI/相机、三餐、趋势、WebDAV
+
+## 环境
+
+- Android Studio 2026.2.1（`C:\Android\Studio`）
+- JDK 25（Android Studio 自带 JBR）
+- Android SDK 37（`C:\Android\Sdk`），build-tools 36.0.0
+- Gradle Wrapper 9.6.0
+
+## 构建
+
+```powershell
+$env:JAVA_HOME = 'C:\Android\Studio\jbr'
+.\gradlew.bat :app:assembleDebug
+```
+
+APK：
+
+```text
+app\build\outputs\apk\debug\app-debug.apk
+```
+
+测试与 lint：
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug
+```
+
+Room 迁移仪器测试（需真机/模拟器，且已允许 USB 安装）：
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest `
+  "-Pandroid.testInstrumentationRunnerArguments.class=io.github.origami019.meallens.data.local.MigrationTest"
+```
+
+测试使用独立的 `migration-test.db`，不会动 App 的 `meallens.db`。
+
+## 运行
+
+Android Studio 打开本目录，选一台设备/模拟器，点 Run。
+
+> 当前 Gradle 构建需要写 `C:\Android\.gradle`；如果通过沙箱终端构建，需要给构建命令完整文件访问权限。Android Studio 内构建不受此限制。
+
+## 已知兼容性
+
+- AGP 9.4.1 使用内置 Kotlin；KSP 2.2.10 仍通过 `kotlin.sourceSets` 注册生成源，因此暂时设置 `android.disallowKotlinSourceSets=false`。升级 KSP 后应移除。
+- Hilt 必须使用 2.59.2+，2.56.x 的 Gradle 插件不兼容 AGP 9 新 DSL。
+- Room schema 输出在 `app/schemas/`，应提交到版本库。

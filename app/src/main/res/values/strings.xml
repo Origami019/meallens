@@ -1,0 +1,95 @@
+<resources>
+    <string name="app_name">轻刻</string>
+
+    <string name="nav_today">今日</string>
+    <string name="nav_plan">三餐</string>
+    <string name="nav_history">记录</string>
+    <string name="nav_profile">我的</string>
+
+    <string name="cd_take_photo">拍照记一餐</string>
+    <string name="badge_m1">M1 占位</string>
+
+    <string name="title_today">今日</string>
+    <string name="subtitle_today">这里将显示热量环、三餐计划与实际记录（M2 / M5）。</string>
+    <string name="today_total">今日总摄入</string>
+    <string name="today_goal_pending">每日目标将在 M3 计算</string>
+    <string name="today_empty_title">今天还没有记录</string>
+    <string name="today_empty_body">先手动记一餐；拍照识别会在 M4 接入。</string>
+    <string name="today_add_manual">手动记录一餐</string>
+    <string name="today_protein">蛋白质</string>
+    <string name="today_fat">脂肪</string>
+    <string name="today_carb">碳水</string>
+    <string name="today_entry_count">%1$d 条记录</string>
+    <string name="today_preview_target">示意目标 %1$d kcal · M3 将按档案计算</string>
+    <string name="today_remaining">剩余 %1$d kcal</string>
+    <string name="today_over">超出 %1$d kcal</string>
+    <string name="today_target">目标 %1$d kcal</string>
+    <string name="today_macro_value">%1$d / %2$d g</string>
+    <string name="today_ring_desc">今日已摄入 %1$d 千卡，目标 %2$d 千卡，剩余 %3$d 千卡</string>
+    <string name="today_ring_over_desc">今日已摄入 %1$d 千卡，超出目标 %2$d 千卡</string>
+    <string name="delete_title">删除这条记录？</string>
+    <string name="delete_body">「%1$s」将从今日页移除。</string>
+    <string name="action_delete">删除</string>
+    <string name="action_cancel">取消</string>
+    <string name="cd_delete_meal">删除这条记录</string>
+    <string name="history_title">记录</string>
+    <string name="history_detail">记录详情</string>
+    <string name="history_total">共 %1$d 条 · %2$d kcal</string>
+    <string name="history_empty_title">这一天还没有记录</string>
+    <string name="history_empty_body">可以切到其他日期，或回到今天手动记一餐。</string>
+    <string name="history_today">回到今天</string>
+    <string name="history_prev">前一天</string>
+    <string name="history_next">后一天</string>
+    <string name="history_edit">编辑</string>
+    <string name="history_deleted">已删除</string>
+    <string name="action_undo">撤销</string>
+
+    <string name="meal_breakfast">早餐</string>
+    <string name="meal_lunch">午餐</string>
+    <string name="meal_dinner">晚餐</string>
+    <string name="meal_snack">加餐</string>
+
+    <string name="manual_title">手动记录</string>
+    <string name="manual_edit_title">编辑记录</string>
+    <string name="manual_loading">加载中…</string>
+    <string name="manual_not_found">记录不存在或已删除</string>
+    <string name="manual_save_failed">保存失败，请重试</string>
+    <string name="manual_meal_type">餐次</string>
+    <string name="manual_food_name">食物名称</string>
+    <string name="manual_food_name_hint">例如：番茄炒蛋盖饭</string>
+    <string name="manual_kcal">热量（kcal）</string>
+    <string name="manual_protein">蛋白质（g）</string>
+    <string name="manual_fat">脂肪（g）</string>
+    <string name="manual_carb">碳水（g）</string>
+    <string name="manual_optional">可选</string>
+    <string name="manual_recent">最近吃过</string>
+    <string name="manual_save">保存</string>
+    <string name="manual_saving">保存中…</string>
+    <string name="manual_required">请填写食物名称和热量</string>
+    <string name="manual_number_error">请输入有效数字</string>
+    <string name="manual_saved">已记录</string>
+
+    <string name="title_plan">三餐</string>
+    <string name="subtitle_plan">这里将生成每日三餐推荐，并支持换一换、看做法、我吃了（M5）。</string>
+
+    <string name="title_history">记录</string>
+    <string name="subtitle_history">这里将显示日历、历史记录与每日汇总（M2 / M6）。</string>
+
+    <string name="title_profile">我的</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_dark">深色模式</string>
+    <string name="settings_dark_desc">手动切换浅色 / 深色</string>
+    <string name="settings_dynamic">动态取色</string>
+    <string name="settings_dynamic_desc">Android 12+ 使用壁纸颜色</string>
+    <string name="settings_dynamic_unavailable">当前系统不支持动态取色</string>
+    <string name="settings_dev">开发占位</string>
+    <string name="settings_open_onboarding">打开引导占位页</string>
+    <string name="settings_open_camera">打开相机占位页</string>
+    <string name="settings_version">轻刻 MealLens v0.1.0 · M2 手动记录</string>
+
+    <string name="title_camera">相机</string>
+    <string name="subtitle_camera">拍照与 AI 识别将在 M4 接入；这里只验证导航和 FAB。</string>
+    <string name="title_onboarding">引导</string>
+    <string name="subtitle_onboarding">六步引导将在 M3 接入；这里只验证占位路由。</string>
+    <string name="action_back">返回</string>
+</resources>
