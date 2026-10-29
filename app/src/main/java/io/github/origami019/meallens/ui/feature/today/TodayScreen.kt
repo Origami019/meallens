@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.origami019.meallens.R
@@ -52,6 +53,7 @@ import java.util.Locale
 fun TodayRoute(
     onAddMeal: () -> Unit,
     onEditMeal: (String) -> Unit,
+    onOpenOnboarding: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -60,6 +62,7 @@ fun TodayRoute(
         onAddMeal = onAddMeal,
         onEditMeal = onEditMeal,
         onDeleteMeal = viewModel::deleteEntry,
+        onOpenOnboarding = onOpenOnboarding,
     )
 }
 
@@ -69,6 +72,7 @@ private fun TodayScreen(
     onAddMeal: () -> Unit,
     onEditMeal: (String) -> Unit,
     onDeleteMeal: (String) -> Unit,
+    onOpenOnboarding: () -> Unit,
 ) {
     var pendingDelete by remember { mutableStateOf<MealEntryEntity?>(null) }
 
@@ -92,7 +96,14 @@ private fun TodayScreen(
             }
 
             item {
-                SummaryCard(state)
+                if (state.targetKcal != null) {
+                    SummaryCard(state)
+                } else {
+                    TargetMissingCard(
+                        state = state,
+                        onOpenOnboarding = onOpenOnboarding,
+                    )
+                }
             }
 
             item {
@@ -152,15 +163,13 @@ private fun TodayScreen(
     }
 }
 
-private object PreviewTarget {
-    const val KCAL = 2000
-    const val PROTEIN = 120
-    const val FAT = 60
-    const val CARB = 250
-}
-
 @Composable
 private fun SummaryCard(state: TodayUiState) {
+    val targetKcal = state.targetKcal ?: return
+    val targetProtein = state.targetProteinG ?: 0
+    val targetFat = state.targetFatG ?: 0
+    val targetCarb = state.targetCarbG ?: 0
+
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -170,11 +179,11 @@ private fun SummaryCard(state: TodayUiState) {
         ) {
             CalorieRing(
                 consumedKcal = state.totalKcal,
-                targetKcal = PreviewTarget.KCAL,
+                targetKcal = targetKcal,
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.today_preview_target, PreviewTarget.KCAL),
+                text = stringResource(R.string.today_target_source),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -186,21 +195,77 @@ private fun SummaryCard(state: TodayUiState) {
                 MacroBar(
                     label = stringResource(R.string.today_protein),
                     valueG = state.totalProtein,
-                    targetG = PreviewTarget.PROTEIN,
+                    targetG = targetProtein,
                     color = MaterialTheme.colorScheme.tertiary,
                 )
                 MacroBar(
                     label = stringResource(R.string.today_fat),
                     valueG = state.totalFat,
-                    targetG = PreviewTarget.FAT,
+                    targetG = targetFat,
                     color = MaterialTheme.colorScheme.secondary,
                 )
                 MacroBar(
                     label = stringResource(R.string.today_carb),
                     valueG = state.totalCarb,
-                    targetG = PreviewTarget.CARB,
+                    targetG = targetCarb,
                     color = MaterialTheme.colorScheme.primary,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetMissingCard(
+    state: TodayUiState,
+    onOpenOnboarding: () -> Unit,
+) {
+    val title = when {
+        state.isLoading -> stringResource(R.string.today_target_loading)
+        !state.hasProfile -> stringResource(R.string.today_no_profile_title)
+        else -> stringResource(R.string.today_target_unavailable_title)
+    }
+    val body = when {
+        state.isLoading -> "请稍候"
+        !state.hasProfile -> stringResource(R.string.today_no_profile_body)
+        else -> stringResource(R.string.today_target_unavailable_body)
+    }
+    val action = if (state.hasProfile) {
+        stringResource(R.string.today_check_onboarding)
+    } else {
+        stringResource(R.string.today_open_onboarding)
+    }
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Restaurant,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = body,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            if (!state.isLoading) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(onClick = onOpenOnboarding) {
+                    Text(action)
+                }
             }
         }
     }

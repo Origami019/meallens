@@ -30,16 +30,18 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.origami019.meallens.R
+import io.github.origami019.meallens.ui.feature.disclaimer.DisclaimerRoute
 import io.github.origami019.meallens.ui.feature.history.HistoryRoute
 import io.github.origami019.meallens.ui.feature.manual.ManualEntryRoute
+import io.github.origami019.meallens.ui.feature.onboarding.OnboardingRoute
 import io.github.origami019.meallens.ui.feature.today.TodayRoute
 import io.github.origami019.meallens.ui.navigation.TopLevelDestination
 import io.github.origami019.meallens.ui.screens.CameraPlaceholder
-import io.github.origami019.meallens.ui.screens.OnboardingPlaceholder
 import io.github.origami019.meallens.ui.screens.PlanPlaceholder
 import io.github.origami019.meallens.ui.screens.ProfileScreen
 
 private const val CAMERA_ROUTE = "camera"
+private const val DISCLAIMER_ROUTE = "disclaimer"
 private const val ONBOARDING_ROUTE = "onboarding"
 private const val MANUAL_ENTRY_ROUTE = "manual_entry"
 private const val MANUAL_ENTRY_ID_ARG = "entryId"
@@ -56,7 +58,8 @@ fun MealLensRoot(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val topLevelRoutes = remember { TopLevelDestination.entries.map { it.route }.toSet() }
-    val showFab = currentRoute != null && topLevelRoutes.contains(currentRoute)
+    val showNavigation = currentRoute != null && topLevelRoutes.contains(currentRoute)
+    val showFab = showNavigation
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isCompact = maxWidth < 600.dp
@@ -64,10 +67,12 @@ fun MealLensRoot(
         if (isCompact) {
             Scaffold(
                 bottomBar = {
-                    MealLensNavigationBar(
-                        currentRoute = currentRoute,
-                        onSelect = { navController.navigateTopLevel(it) },
-                    )
+                    if (showNavigation) {
+                        MealLensNavigationBar(
+                            currentRoute = currentRoute,
+                            onSelect = { navController.navigateTopLevel(it) },
+                        )
+                    }
                 },
                 floatingActionButton = {
                     if (showFab) {
@@ -86,15 +91,17 @@ fun MealLensRoot(
             }
         } else {
             Row(modifier = Modifier.fillMaxSize()) {
-                NavigationRail(modifier = Modifier.fillMaxHeight()) {
-                    TopLevelDestination.entries.forEach { destination ->
-                        NavigationRailItem(
-                            selected = currentRoute == destination.route,
-                            onClick = { navController.navigateTopLevel(destination) },
-                            icon = { Icon(destination.icon, contentDescription = null) },
-                            label = { Text(stringResource(destination.labelRes)) },
-                            alwaysShowLabel = true,
-                        )
+                if (showNavigation) {
+                    NavigationRail(modifier = Modifier.fillMaxHeight()) {
+                        TopLevelDestination.entries.forEach { destination ->
+                            NavigationRailItem(
+                                selected = currentRoute == destination.route,
+                                onClick = { navController.navigateTopLevel(destination) },
+                                icon = { Icon(destination.icon, contentDescription = null) },
+                                label = { Text(stringResource(destination.labelRes)) },
+                                alwaysShowLabel = true,
+                            )
+                        }
                     }
                 }
                 Scaffold(
@@ -167,6 +174,7 @@ private fun MealLensNavHost(
                 onEditMeal = { id ->
                     navController.navigate("$MANUAL_ENTRY_ROUTE?$MANUAL_ENTRY_ID_ARG=$id")
                 },
+                onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
             )
         }
         composable(TopLevelDestination.PLAN.route) { PlanPlaceholder() }
@@ -183,15 +191,33 @@ private fun MealLensNavHost(
                 dynamicColor = dynamicColor,
                 onToggleDarkTheme = onToggleDarkTheme,
                 onToggleDynamicColor = onToggleDynamicColor,
-                onOpenOnboarding = { navController.navigate(ONBOARDING_ROUTE) },
+                onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
                 onOpenCamera = { navController.navigate(CAMERA_ROUTE) },
             )
         }
         composable(CAMERA_ROUTE) {
             CameraPlaceholder(onBack = { navController.popBackStack() })
         }
+        composable(DISCLAIMER_ROUTE) {
+            DisclaimerRoute(
+                onExit = { navController.popBackStack() },
+                onAccepted = {
+                    navController.navigate(ONBOARDING_ROUTE) {
+                        popUpTo(DISCLAIMER_ROUTE) { inclusive = true }
+                    }
+                },
+            )
+        }
         composable(ONBOARDING_ROUTE) {
-            OnboardingPlaceholder(onBack = { navController.popBackStack() })
+            OnboardingRoute(
+                onBack = { navController.popBackStack() },
+                onDone = {
+                    navController.popBackStack(
+                        route = TopLevelDestination.TODAY.route,
+                        inclusive = false,
+                    )
+                },
+            )
         }
         composable(
             route = MANUAL_ENTRY_PATTERN,

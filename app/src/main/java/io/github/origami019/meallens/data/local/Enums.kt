@@ -8,6 +8,8 @@ enum class Pace { GENTLE, STANDARD, FAST }
 
 enum class MealType { BREAKFAST, LUNCH, DINNER, SNACK }
 
+enum class DiningMode { OUTSIDE, HOME_COOK }
+
 enum class EntrySource { PHOTO, MANUAL, PLAN, BARCODE }
 
 enum class EntryStatus { DRAFT, ANALYZING, NEEDS_REVIEW, CONFIRMED, FAILED }

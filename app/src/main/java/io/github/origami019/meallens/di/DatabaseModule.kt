@@ -10,6 +10,7 @@ import dagger.hilt.components.SingletonComponent
 import io.github.origami019.meallens.data.local.AiCallDao
 import io.github.origami019.meallens.data.local.AppMetaDao
 import io.github.origami019.meallens.data.local.BackupConfigDao
+import io.github.origami019.meallens.data.local.BodyMeasurementDao
 import io.github.origami019.meallens.data.local.DailyTargetDao
 import io.github.origami019.meallens.data.local.DishCacheDao
 import io.github.origami019.meallens.data.local.FoodItemDao
@@ -59,6 +60,9 @@ object DatabaseModule {
 
     @Provides
     fun provideBackupConfigDao(database: MealLensDatabase): BackupConfigDao = database.backupConfigDao()
+
+    @Provides
+    fun provideBodyMeasurementDao(database: MealLensDatabase): BodyMeasurementDao = database.bodyMeasurementDao()
 
     @Provides
     fun provideAppMetaDao(database: MealLensDatabase): AppMetaDao = database.appMetaDao()

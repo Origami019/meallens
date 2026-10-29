@@ -2,7 +2,7 @@
 
 减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
 
-## 当前进度：M1 + M2 完成 · M3 公式引擎完成
+## 当前进度：M1 + M2 + M3 完成
 
 已完成：
 
@@ -11,18 +11,20 @@
 - Material 3 主题：橄榄绿 / 琥珀 fallback、深色、动态取色开关
 - 4 个 Tab：今日 / 三餐 / 记录 / 我的；相机 FAB
 - 宽屏（≥600dp）自动切换 NavigationRail
-- Hilt + Room：10 张表（schema 2）、基础 DAO、1→2 AutoMigration、Hilt DAO providers
+- Hilt + Room：11 张表（schema 4）、基础 DAO、1→4 AutoMigration、Hilt DAO providers
 - 手动录入/编辑/删除：餐次、名称、热量、三大宏量；点击记录编辑，垃圾桶确认删除
 - 常吃复用：新增页显示最近吃过的记录，点 chip 自动回填
-- 今日页：热量环、蛋白/脂肪/碳水进度条、记录列表、空态（目标为示意值，M3 替换）
+- 今日页：真实目标热量环、蛋白/脂肪/碳水进度条、记录列表、空态
 - 历史页：按日切换、当日汇总、详情底部弹层、编辑入口、删除撤销
-- Room 1→2 迁移仪器测试：真机通过（1 test / 0 failures）
+- 7 步引导：免责声明、生理性别、身高体重、围度/体脂（选填）、目标、活动量、饮食方式
+- 饮食方式：外食/自己做，条件显示备餐时间与厨艺
+- 免责声明：首次进入引导前展示，同意后写入版本；用户协议/隐私政策暂缓
+- Room 1→4 迁移仪器测试：真机通过（1 test / 0 failures）
 - M3 公式引擎：Mifflin-St Jeor / Katch-McArdle、TDEE、赤字、宏量、三餐分配、阻断/警告枚举；20 个黄金算例通过
 - GitHub Actions：CI 绿（JDK 25 + lint + 单测 + assembleDebug）
 
 后续：
 
-- M3-01 / M3-03：六步引导、档案与真实目标接入
 - M4–M7：AI/相机、三餐、趋势、WebDAV
 
 ## 环境

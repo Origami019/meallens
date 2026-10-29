@@ -21,6 +21,14 @@
     <string name="today_carb">碳水</string>
     <string name="today_entry_count">%1$d 条记录</string>
     <string name="today_preview_target">示意目标 %1$d kcal · M3 将按档案计算</string>
+    <string name="today_target_source">目标来自你的减脂档案</string>
+    <string name="today_target_loading">正在读取今日目标…</string>
+    <string name="today_no_profile_title">还没有减脂目标</string>
+    <string name="today_no_profile_body">先完成减脂档案，今日热量环才有真实目标。</string>
+    <string name="today_target_unavailable_title">今日目标没有生成</string>
+    <string name="today_target_unavailable_body">请检查减脂档案，或重新完成引导。</string>
+    <string name="today_open_onboarding">填写减脂档案</string>
+    <string name="today_check_onboarding">检查减脂档案</string>
     <string name="today_remaining">剩余 %1$d kcal</string>
     <string name="today_over">超出 %1$d kcal</string>
     <string name="today_target">目标 %1$d kcal</string>
@@ -69,6 +77,22 @@
     <string name="manual_number_error">请输入有效数字</string>
     <string name="manual_saved">已记录</string>
 
+    <string name="onboarding_title">建立减脂档案</string>
+    <string name="disclaimer_title">轻刻 · 使用前说明</string>
+    <string name="disclaimer_intro">轻刻是一款用于减脂期的记录和估算工具。请阅读以下说明，确认自己适合使用轻刻。</string>
+    <string name="disclaimer_medical_title">这不是医疗工具</string>
+    <string name="disclaimer_medical_body">轻刻不是医疗器械，也不提供医疗诊断、治疗或营养处方建议。所有记录和数字只用于帮助你观察趋势。</string>
+    <string name="disclaimer_risk_title">使用前请先确认</string>
+    <string name="disclaimer_risk_body">• 你已年满 18 岁，且不在孕期或哺乳期。\n• 你没有进食障碍史；如有，请先咨询专业人士。\n• 你的 BMI 不低于 18.5；BMI 过低不建议减脂。\n• 如有慢性病、正在用药，或近期出现明显水肿、心悸、晕厥，请先前往当地正规医院咨询对应科室医生。</string>
+    <string name="disclaimer_estimate_title">数据和估算</string>
+    <string name="disclaimer_estimate_body">热量与营养数据为估算值；围度和体脂率受测量方式与设备影响，也可能有偏差。照片、份量、烹饪方式和个体差异都会影响结果，不能替代医生或注册营养师的评估。\n\n数据默认保存在本机；API Key 只保存在本机。只有你主动使用 AI 识别或 WebDAV 备份时，相关数据才会发送到你配置的 AI 服务商或 WebDAV 服务器。</string>
+    <string name="disclaimer_stop_title">出现这些情况请停止减脂</string>
+    <string name="disclaimer_stop_body">如果减脂过程中出现头晕、持续乏力、心悸、女性月经紊乱、暴食或催吐、明显水肿，请停止减脂并及时就医；症状严重时请立即就医。</string>
+    <string name="disclaimer_footer">继续使用即表示你已阅读并理解以上说明。</string>
+    <string name="disclaimer_scroll_hint">继续向下滑动，查看完整说明</string>
+    <string name="disclaimer_accept">我已了解，开始填写</string>
+    <string name="disclaimer_not_now">暂不使用</string>
+
     <string name="title_plan">三餐</string>
     <string name="subtitle_plan">这里将生成每日三餐推荐，并支持换一换、看做法、我吃了（M5）。</string>
 
@@ -83,7 +107,7 @@
     <string name="settings_dynamic_desc">Android 12+ 使用壁纸颜色</string>
     <string name="settings_dynamic_unavailable">当前系统不支持动态取色</string>
     <string name="settings_dev">开发占位</string>
-    <string name="settings_open_onboarding">打开引导占位页</string>
+    <string name="settings_open_onboarding">填写减脂档案</string>
     <string name="settings_open_camera">打开相机占位页</string>
     <string name="settings_version">轻刻 MealLens v0.1.0 · M2 手动记录</string>
 

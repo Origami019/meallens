@@ -1,5 +1,6 @@
 package io.github.origami019.meallens.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -24,6 +25,7 @@ data class UserProfileEntity(
     val units: String = "METRIC",
     val calorieAdjustmentKcal: Int = 0,
     val dayStartHour: Int = 0,
+    @ColumnInfo(defaultValue = "OUTSIDE") val diningMode: DiningMode = DiningMode.OUTSIDE,
     val createdAt: Long,
     val updatedAt: Long,
 )
