@@ -4,8 +4,8 @@
 
 ## 1. 范围与原则
 
-- v0.1 **只支持两家固定预设**：通义千问 `qwen3-omni-flash`、DeepSeek `deepseek-flash`（请求带 `thinking: {"type":"disabled"}`）。
-- 不做自定义 Base URL、不做 `/models` 列表、不做模型市场；只保留折叠的“高级 → 模型 ID”覆盖。
+- v0.1 **只支持两家固定 Provider**：通义千问（默认 `qwen3-omni-flash`）、DeepSeek（默认 `deepseek-flash`，请求带 `thinking: {"type":"disabled"}`）；模型 ID 可由用户在 S-11 填写并校验。
+- 不做自定义 Base URL、不做 `/models` 列表、不做模型市场；模型 ID 在 S-11 配置表单内直接填写，保存前校验。
 - 只使用 OpenAI 兼容的 `POST {baseUrl}/chat/completions`；非流式；不依赖 `response_format`。
 - 两家都按“多模态”设计：一个当前模型同时负责拍照识别与三餐推荐；图片测试不通过则标记“仅文字”。
 - 所有模型输出都当作**不可信数据**：解析、校验、夹逼、必要时重算；不允许直接写库。
@@ -18,7 +18,7 @@
 | 通义千问 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen3-omni-flash` | 阿里云百炼控制台 | 2026-10-24 实测：文字/图片/三餐全部通过；无需业务空间 ID |
 | DeepSeek | `https://api.deepseek.com/v1` | `deepseek-flash` | DeepSeek 开放平台 | 2026-10-24 实测：文字/图片/三餐全部通过；**必须带 `thinking: {"type":"disabled"}`**，否则 content 为空；`deepseek-v4-pro` 存在但非默认 |
 
-**版本策略**：模型 ID 固化在 `ModelCatalog`，随 App 版本更新；高级覆盖存 DataStore。两家都失效才需要发版。
+**版本策略**：`ModelCatalog` 只固化 Provider、Base URL 与默认模型 ID；用户在 S-11 填写的模型 ID 存 `app_meta`，保存前发一次真实 `/chat/completions` 小请求校验；失败不覆盖旧配置。Provider/Base URL 仍固定，不开放自定义厂商。
 
 > 2026-10-24 M0.5 实测：两家均可用；Qwen 无需业务空间；DeepSeek 必须关闭思考。详细记录见 §14。
 > 注意：`deepseek-flash` 是直连 `api.deepseek.com` 时 `model` 字段必须使用的 **API ID**；WorkBuddy/第三方平台可能显示为 `DeepSeek-V4.1-Flash-1017`（展示名或网关 ID），两者不一定相同。App 以直连 API 实测为准。
@@ -61,7 +61,7 @@ DeepSeek 请求体必须加 `"thinking": {"type":"disabled"}`；否则 HTTP 200 
 
 ### 4.2 图片 ping
 
-使用 `assets/test_meal.jpg`（256px，约 20KB，自制/CC0 餐食图），压缩为 JPEG base64：
+使用 `assets/test_meal.jpg`（256px，约 10KB，项目自制抽象餐食图），压缩为 JPEG base64：
 
 ```json
 {
@@ -91,7 +91,7 @@ DeepSeek 请求体必须加 `"thinking": {"type":"disabled"}`；否则 HTTP 200 
 | `qwen_image_ok` / `deepseek_image_ok` | true/false |
 | `*_last_test_at` | epoch millis |
 | `*_last_test_status` | `OK/TEXT_ONLY/AUTH/BALANCE/MODEL_NOT_FOUND/NETWORK/ERROR` |
-| UI Chip | `已连接·可拍照` / `仅文字` / `未测试` / `Key 无效` / `余额不足` |
+| UI Chip | `已连接·可拍照` / `仅文字` / `未测试` / `Key 无效` / `余额不足` / `模型不可用` / `网络异常` / `测试异常` |
 
 ## 5. 通用请求/响应
 
@@ -412,7 +412,7 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
 - `ai_call` 保存 role/provider/model/prompt_version/latency/status/error。
 - S-11 底部与设置显示：本月调用次数、输入/输出 tokens；不显示金额。
 - 不内置价格表；FAQ 给两家价格页链接，用户自己估算。
-- 测试调用也计数，但单独标记 `role=TEST`，不计入 30 次业务上限（最多 10 次/天）。
+- 测试调用也计数，但单独标记 `role=TEST`，不计入 30 次业务上限（最多 10 次/天）；本月调用/tokens 由 `AiCallDao.usageSince` 聚合。
 
 ## 12. 隐私
 

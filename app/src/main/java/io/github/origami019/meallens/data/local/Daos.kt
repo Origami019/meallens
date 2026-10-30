@@ -109,6 +109,12 @@ interface DishCacheDao {
     suspend fun upsert(dish: DishCacheEntity)
 }
 
+data class AiUsageSummary(
+    val calls: Int,
+    val tokensIn: Long,
+    val tokensOut: Long,
+)
+
 @Dao
 interface AiCallDao {
     @Query("SELECT * FROM ai_call ORDER BY createdAt DESC LIMIT :limit")
@@ -116,6 +122,17 @@ interface AiCallDao {
 
     @Query("SELECT COUNT(*) FROM ai_call WHERE createdAt >= :since")
     suspend fun countSince(since: Long): Int
+
+    @Query(
+        """
+        SELECT COUNT(*) AS calls,
+               COALESCE(SUM(tokensIn), 0) AS tokensIn,
+               COALESCE(SUM(tokensOut), 0) AS tokensOut
+        FROM ai_call
+        WHERE createdAt >= :since
+        """,
+    )
+    suspend fun usageSince(since: Long): AiUsageSummary
 
     @Insert
     suspend fun insert(call: AiCallEntity): Long

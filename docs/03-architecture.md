@@ -297,14 +297,14 @@ S-01 → ProfileRepository.save(draft → profile)
 
 ```text
 S-11 输入 Key → SecretStore.encrypt + DataStore
-              → AiClient.test(provider, model)
+              → ConnectionTestRunner（通过 AiClient）
                  ├─ 文字 ping（max_tokens=5）
                  └─ 图片 ping（assets/test_meal.jpg，max_tokens=20）
-              → 写 image_ok / last_test
+              → 写 image_ok / last_test_at / last_test_status
               → 设为当前（app_meta.selected_provider）
 ```
 
-- 测试不写 `ai_call` 的业务关联，但记录一条 `role=TEST` 的用量。
+- 测试的每次 AiClient 尝试都写一条 `role=TEST` 的 `ai_call`（重试各一条）；测试调用计入本月用量，但不计入业务调用上限。
 - 切模型只改选中项，不追溯历史记录。
 
 ### 7.3 拍照分析
@@ -367,17 +367,17 @@ WeightRepository.last14Days + MealRepository.last7Days
 
 ```kotlin
 interface AiClient {
-    suspend fun test(config: ProviderConfig): TestResult
-    suspend fun analyzeFood(config: ProviderConfig, image: ByteArray, mealType: MealType): AppResult<FoodAnalysis>
-    suspend fun planDay(config: ProviderConfig, request: PlanRequest): AppResult<DayPlan>
-    suspend fun weeklyReview(config: ProviderConfig, summary: WeeklySummary): AppResult<String>
+    suspend fun complete(request: AiRequest): AiCompletion
 }
 ```
+
+`AiRequest` 携带 provider、用户配置的 modelId、role/promptVersion、messages、max_tokens/temperature；`AiCompletion` 返回文本、usage token、延迟与 finish_reason。Vision/plan/review 的提示词和 JSON 校验建在这个通用传输层之上，M4-02 不把具体业务塞进客户端。
 
 - `ModelCatalog`：
 
 ```kotlin
 enum class ModelCatalog(
+    val provider: AiProvider,
     val displayName: String,
     val baseUrl: String,
     val defaultModelId: String,
@@ -387,6 +387,7 @@ enum class ModelCatalog(
     val planMaxTokens: Int,
 ) {
     QWEN(
+        AiProvider.QWEN,
         "通义千问",
         "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "qwen3-omni-flash",
@@ -396,6 +397,7 @@ enum class ModelCatalog(
         2000,
     ),
     DEEPSEEK(
+        AiProvider.DEEPSEEK,
         "DeepSeek",
         "https://api.deepseek.com/v1",
         "deepseek-flash",
@@ -407,13 +409,15 @@ enum class ModelCatalog(
 }
 ```
 
+> **模型 ID 覆盖**：`ModelCatalog.defaultModelId` 只是默认值；设置页允许在 Provider 内填写任意模型 ID，保存到 `app_meta` 的 `model_id_qwen/deepseek`，并记录 `model_validated_at_qwen/deepseek`。只有通过真实 `/chat/completions` 小请求校验后才会写入；校验失败不覆盖旧配置。Provider 和 Base URL 仍然固定。
+
 > **注意**：`OpenAiCompatibleClient` 必须把 `extraBodyJson` 合并进请求体。DeepSeek 不合并 `thinking.disabled` 时，思考内容会吃满 `max_tokens`，`content` 为空（2026-10-24 M0.5 实测）。
 
-- `OpenAiCompatibleClient`：OkHttp `Call` + `withContext(IO)`；connect 10s / read 60s / call 90s；`User-Agent: MealLens/0.1 (Android)`。
-- 请求体手写 `@Serializable` DTO，支持 `content` 为字符串或 parts 数组；响应取 `choices[0].message.content`，兼容 parts 数组。
-- `JsonExtractor`：去 ```json 围栏 → 截取首个 `{` 到最后一个 `}`；解析失败返回 `InvalidResponse`。
+- `OpenAiCompatibleClient`：OkHttp `Call` + `withContext(IO)`；connect 10s / read 60s / call 90s；`User-Agent: MealLens/0.1 (Android)`。429/5xx/超时最多重试 1 次，遵守 ≤30s 的 `Retry-After`，退避 1s/2s + 0–300ms 抖动；401/402/404/400 不重试。
+- 请求体手写 DTO（`data/ai/AiDtos.kt`），支持 `content` 为字符串或 parts 数组；响应取 `choices[0].message.content`，兼容 parts 数组；`usage` 缺失时 token 为 null。
+- `JsonExtractor`：去 ```json 围栏 → 截取首个 `{` 到最后一个 `}`；解析失败返回 `InvalidResponse`；数字接受 number 或 numeric string。
 - `PromptCatalog`：`vision-v1`、`plan-v1`、`review-v1`；文案见 [04](04-ai-integration.md)。
-- `AiCallLogger`：每次调用写 `ai_call`（成功/失败都写，`tokens` 可空）。
+- `AiCallLogger`：每次调用写 `ai_call`（成功/失败都写，重试的每次尝试各写一条；`tokens` 可空）。
 - `AiErrorMapper`：HTTP/网络/解析 → `AppError`，UI 文案见 §10。
 
 ## 9. 媒体管线
@@ -526,7 +530,7 @@ sealed class AppError : Exception() {
 | ADR-001 | 单 `:app` 模块 + feature 包 | 个人项目，构建快，边界靠约定 | 多模块 |
 | ADR-002 | OkHttp 手写请求，不用 Retrofit | 只有两个端点、两种请求，动态字段多 | Retrofit + 动态 baseUrl |
 | ADR-003 | 热量目标本地公式计算 | 可测试、离线、避免 LLM 算术错误 | 让 AI 算 TDEE |
-| ADR-004 | 只支持两家固定模型 | 用户实际只用两家低价多模态；减少 UI/测试 | 自定义厂商/模型市场 |
+| ADR-004 | 固定两家 Provider，模型 ID 由用户配置并校验 | Provider 只保留 Qwen/DeepSeek，避免自定义 Base URL；模型 ID 在 Provider 内可换，保存前用真实请求校验 | 自定义厂商/模型市场；写死单一模型 |
 | ADR-005 | WebDAV 只做备份，不做同步 | 冲突合并复杂，v1 无多设备需求 | 实时同步 |
 | ADR-006 | 无后端、BYO Key | 零服务器成本、隐私、开源可分发 | 自建代理 |
 | ADR-007 | Material 3 + 动态色 | 用户明确要求 Google 风格 | 自定义设计系统 |

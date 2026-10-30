@@ -34,6 +34,7 @@ import io.github.origami019.meallens.ui.feature.disclaimer.DisclaimerRoute
 import io.github.origami019.meallens.ui.feature.history.HistoryRoute
 import io.github.origami019.meallens.ui.feature.manual.ManualEntryRoute
 import io.github.origami019.meallens.ui.feature.onboarding.OnboardingRoute
+import io.github.origami019.meallens.ui.feature.settings.ModelSettingsRoute
 import io.github.origami019.meallens.ui.feature.today.TodayRoute
 import io.github.origami019.meallens.ui.navigation.TopLevelDestination
 import io.github.origami019.meallens.ui.screens.CameraPlaceholder
@@ -42,6 +43,7 @@ import io.github.origami019.meallens.ui.screens.ProfileScreen
 
 private const val CAMERA_ROUTE = "camera"
 private const val DISCLAIMER_ROUTE = "disclaimer"
+private const val MODEL_SETTINGS_ROUTE = "model_settings"
 private const val ONBOARDING_ROUTE = "onboarding"
 private const val MANUAL_ENTRY_ROUTE = "manual_entry"
 private const val MANUAL_ENTRY_ID_ARG = "entryId"
@@ -193,7 +195,11 @@ private fun MealLensNavHost(
                 onToggleDynamicColor = onToggleDynamicColor,
                 onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
                 onOpenCamera = { navController.navigate(CAMERA_ROUTE) },
+                onOpenModelSettings = { navController.navigate(MODEL_SETTINGS_ROUTE) },
             )
+        }
+        composable(MODEL_SETTINGS_ROUTE) {
+            ModelSettingsRoute(onBack = { navController.popBackStack() })
         }
         composable(CAMERA_ROUTE) {
             CameraPlaceholder(onBack = { navController.popBackStack() })

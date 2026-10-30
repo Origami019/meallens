@@ -2,7 +2,7 @@
 
 减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
 
-## 当前进度：M1 + M2 + M3 完成
+## 当前进度：M1 + M2 + M3 完成，M4-01 + M4-02 + M4-03 完成
 
 已完成：
 
@@ -21,11 +21,18 @@
 - 免责声明：首次进入引导前展示，同意后写入版本；用户协议/隐私政策暂缓
 - Room 1→4 迁移仪器测试：真机通过（1 test / 0 failures）
 - M3 公式引擎：Mifflin-St Jeor / Katch-McArdle、TDEE、赤字、宏量、三餐分配、阻断/警告枚举；20 个黄金算例通过
+- M4-01 模型配置：固定 Qwen / DeepSeek 两家 Provider；每家可在设置页填写模型 ID（默认 Qwen `qwen3-omni-flash`、DeepSeek `deepseek-flash`），先校验再保存；DeepSeek 请求固定合并 `thinking: disabled`
+- AI 设置页：模型 ID、Key 保存/更换/清除、校验并添加、设为当前；校验错误按 401/404/429/超时/网络分类
+- SecretStore：Android Keystore AES-256-GCM + DataStore 密文；Key 不写日志/明文文件；重启后仍可读取
+- M4-02 AI 客户端：OpenAI 兼容 Chat 请求、字符串/parts 响应解析、JSON 提取、AppError 错误映射、429/5xx/超时单次重试、每次调用写 `ai_call`
+- M4-03 连接测试：文字 + 内置餐食图探针；区分可拍照/仅文字/Key 无效/余额/模型/网络；状态持久化；本月调用次数与输入输出 tokens 用量
 - GitHub Actions：CI 绿（JDK 25 + lint + 单测 + assembleDebug）
+
+测试：64 个本地单测 + 3 个 Keystore/DataStore 仪器测试（真机通过）。
 
 后续：
 
-- M4–M7：AI/相机、三餐、趋势、WebDAV
+- M4-04–M4-06：相机/识别/餐单；之后 M5–M7 三餐、趋势、WebDAV
 
 ## 环境
 

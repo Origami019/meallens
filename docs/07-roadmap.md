@@ -18,7 +18,7 @@
 | M1 | 工程骨架 + CI | 1.5 | M0.5 | ✅ 完成：构建/单测/lint/模拟器通过；GitHub Actions 已绿 |
 | M2 | 本地数据 + 手动记录 + 今日 | 2.0 | M1 | ✅ 2026-10-28 完成；真机 1→2 迁移测试通过 |
 | M3 | 引导 + 减脂目标 | 1.5 | M2 | ✅ 2026-10-29 完成：7 步引导、免责声明、围度、真实目标 |
-| M4 | 模型配置 + 相机 + 识别 | 3.0 | M3 | 配 Key→测试→拍照→入账 |
+| M4 | 模型配置 + 相机 + 识别 | 3.0 | M3 | 🚧 M4-01/M4-02/M4-03 完成；相机/识别待做 |
 | M5 | 三餐推荐 + 离线 + 采纳 | 2.5 | M4 | 3×2、换一换免费、采纳生成记录 |
 | M6 | 历史/趋势/周复盘 | 2.0 | M5 | 图表正确、平台期建议可复算 |
 | M7 | WebDAV 备份/恢复 | 1.5 | M6 | Nextcloud/坚果云实测可恢复 |
@@ -76,9 +76,9 @@
 
 | ID | 任务 | 人日 | 验收 |
 |---|---|---|---|
-| M4-01 | `ModelCatalog`、SecretStore/Keystore、DataStore 加密 | 0.5 | DeepSeek 预设含 `thinking:disabled`；重启后 Key 可用；日志无明文 |
-| M4-02 | `AiClient` + DTO + `JsonExtractor` + 错误映射 + `ai_call` | 0.5 | 合并 `extraBody`；Mock 200/401/402/404/429/500/空 content/坏 JSON |
-| M4-03 | S-11 两张卡片、Key、测试连接、高级 ID、用量 | 0.5 | 两家文字/图片测试通过；切模型；仅文字状态 |
+| M4-01 | `ModelCatalog`、SecretStore/Keystore、DataStore 加密 | 0.5 | ✅ 两家固定 Provider；每家模型 ID 可填写并校验后保存；Keystore AES-GCM + DataStore 密文；重启后 Key/模型可读；日志/明文文件无 Key；单测 38、仪器测试 3 通过 |
+| M4-02 | `AiClient` + DTO + `JsonExtractor` + 错误映射 + `ai_call` | 0.5 | ✅ 合并 `extraBody`；Mock 200/401/402/404/429/500/空 content/坏 JSON；59 单测通过 |
+| M4-03 | S-11 两张卡片、Key、测试连接、高级 ID、用量 | 0.5 | ✅ 文字+内置图片探针、状态/图片能力持久化、错误分类、本月调用/tokens；64 单测通过 |
 | M4-04 | CameraX/相册、压缩、EXIF、缩略图、dHash | 0.5 | 1024/82 上传；本地 1280+320；无 EXIF |
 | M4-05 | `vision-v1` 提示词、Schema、校验、修复 | 0.5 | 04 §6.5 全部规则有单测 |
 | M4-06 | S-06 结果编辑、重算、保存/撤销、失败兜底 | 0.5 | 改克数实时重算；保存后今日更新 |
