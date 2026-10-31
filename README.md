@@ -2,7 +2,7 @@
 
 减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
 
-## 当前进度：M1 + M2 + M3 完成，M4-01 + M4-02 + M4-03 完成
+## 当前进度：M1 + M2 + M3 完成，M4-01 ~ M4-06 完成
 
 已完成：
 
@@ -26,13 +26,16 @@
 - SecretStore：Android Keystore AES-256-GCM + DataStore 密文；Key 不写日志/明文文件；重启后仍可读取
 - M4-02 AI 客户端：OpenAI 兼容 Chat 请求、字符串/parts 响应解析、JSON 提取、AppError 错误映射、429/5xx/超时单次重试、每次调用写 `ai_call`
 - M4-03 连接测试：文字 + 内置餐食图探针；区分可拍照/仅文字/Key 无效/余额/模型/网络；状态持久化；本月调用次数与输入输出 tokens 用量
+- M4-04 拍照/相册：CameraX 预览与拍照、Photo Picker、EXIF 方向校正、1024 上传副本 / 1280 预览 / 320 缩略图、重编码去 EXIF/GPS、64 位 dHash；确认页显示尺寸/大小
+- M4-05 vision 识别：vision-v1 提示词、JSON 提取/夹逼/总热量重算、区间与置信度、NotFood/整餐兜底、过敏原提示、需复核问题；确认页选餐次后识别
+- M4-06 结果确认：菜名/分项/克数可编辑，按克数比例实时重算热量、宏量与区间；保存为 CONFIRMED/PHOTO 的 meal_entry + food_item，复制照片/缩略图并事务写入；保存后 Snackbar 撤销已真机验证（撤销后记录消失），底层软删除恢复
 - GitHub Actions：CI 绿（JDK 25 + lint + 单测 + assembleDebug）
 
-测试：64 个本地单测 + 3 个 Keystore/DataStore 仪器测试（真机通过）。
+测试：83 个本地单测 + 5 个仪器测试（3 个 Keystore/DataStore + 2 个图片处理；真机通过）。
 
 后续：
 
-- M4-04–M4-06：相机/识别/餐单；之后 M5–M7 三餐、趋势、WebDAV
+- M5–M7：三餐推荐、趋势/周复盘、WebDAV 备份
 
 ## 环境
 

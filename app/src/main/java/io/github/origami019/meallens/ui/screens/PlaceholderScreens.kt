@@ -21,7 +21,6 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Card
@@ -65,19 +64,6 @@ fun HistoryPlaceholder() {
         subtitleRes = R.string.subtitle_history,
         icon = Icons.Outlined.CalendarMonth,
     )
-}
-
-@Composable
-fun CameraPlaceholder(onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        BackRow(onBack = onBack)
-        PlaceholderPage(
-            titleRes = R.string.title_camera,
-            subtitleRes = R.string.subtitle_camera,
-            icon = Icons.Outlined.PhotoCamera,
-            modifier = Modifier.weight(1f),
-        )
-    }
 }
 
 @Composable

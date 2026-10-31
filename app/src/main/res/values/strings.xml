@@ -14,7 +14,7 @@
     <string name="today_total">今日总摄入</string>
     <string name="today_goal_pending">每日目标将在 M3 计算</string>
     <string name="today_empty_title">今天还没有记录</string>
-    <string name="today_empty_body">先手动记一餐；拍照识别会在 M4 接入。</string>
+    <string name="today_empty_body">先手动记一餐；拍照识别会在 M4-05 接入。</string>
     <string name="today_add_manual">手动记录一餐</string>
     <string name="today_protein">蛋白质</string>
     <string name="today_fat">脂肪</string>
@@ -111,7 +111,7 @@
     <string name="settings_ai_open">模型与 API Key</string>
     <string name="settings_dev">开发占位</string>
     <string name="settings_open_onboarding">填写减脂档案</string>
-    <string name="settings_open_camera">打开相机占位页</string>
+    <string name="settings_open_camera">打开相机</string>
     <string name="settings_version">轻刻 MealLens v0.1.0 · M4 模型设置</string>
 
     <string name="model_title">AI 模型</string>
@@ -165,7 +165,7 @@
 
 
     <string name="title_camera">相机</string>
-    <string name="subtitle_camera">拍照与 AI 识别将在 M4 接入；这里只验证导航和 FAB。</string>
+    <string name="subtitle_camera">拍下餐食，先确认照片，再交给 AI 识别。</string>
     <string name="title_onboarding">引导</string>
     <string name="subtitle_onboarding">六步引导将在 M3 接入；这里只验证占位路由。</string>
     <string name="action_back">返回</string>

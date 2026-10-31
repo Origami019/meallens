@@ -1,9 +1,13 @@
 package io.github.origami019.meallens.data.repository
 
+import androidx.room.withTransaction
 import io.github.origami019.meallens.data.local.EntrySource
 import io.github.origami019.meallens.data.local.EntryStatus
+import io.github.origami019.meallens.data.local.FoodItemDao
+import io.github.origami019.meallens.data.local.FoodItemEntity
 import io.github.origami019.meallens.data.local.MealEntryDao
 import io.github.origami019.meallens.data.local.MealEntryEntity
+import io.github.origami019.meallens.data.local.MealLensDatabase
 import io.github.origami019.meallens.data.local.MealType
 import java.util.UUID
 import javax.inject.Inject
@@ -13,6 +17,8 @@ import kotlinx.coroutines.flow.Flow
 @Singleton
 class MealRepository @Inject constructor(
     private val mealEntryDao: MealEntryDao,
+    private val foodItemDao: FoodItemDao,
+    private val database: MealLensDatabase,
 ) {
     fun observeDay(date: String): Flow<List<MealEntryEntity>> = mealEntryDao.observeByDate(date)
 
@@ -82,6 +88,22 @@ class MealRepository @Inject constructor(
             ),
         )
         return true
+    }
+
+    /**
+     * Saves a photo meal and its items atomically. Photo files are copied by
+     * the caller before this method; if the transaction fails, the caller
+     * removes the copied files again.
+     */
+    suspend fun addPhotoMeal(
+        entry: MealEntryEntity,
+        items: List<FoodItemEntity>,
+    ) {
+        database.withTransaction {
+            mealEntryDao.upsert(entry)
+            foodItemDao.deleteByEntry(entry.id)
+            foodItemDao.insertAll(items)
+        }
     }
 
     suspend fun deleteMeal(id: String) {

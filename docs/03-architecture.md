@@ -310,7 +310,7 @@ S-11 输入 Key → SecretStore.encrypt + DataStore
 ### 7.3 拍照分析
 
 ```text
-S-04 拍照 → PhotoStore.save(压缩 1024px/JPEG82，去 EXIF)
+S-04 拍照 → MealImageProcessor.process(上传 1024px/JPEG82，去 EXIF)
          → MealRepository.createDraft(status=ANALYZING)
          → AiClient.analyzeFood()
          → FoodAnalysisParser + 校验
@@ -417,16 +417,21 @@ enum class ModelCatalog(
 - 请求体手写 DTO（`data/ai/AiDtos.kt`），支持 `content` 为字符串或 parts 数组；响应取 `choices[0].message.content`，兼容 parts 数组；`usage` 缺失时 token 为 null。
 - `JsonExtractor`：去 ```json 围栏 → 截取首个 `{` 到最后一个 `}`；解析失败返回 `InvalidResponse`；数字接受 number 或 numeric string。
 - `PromptCatalog`：`vision-v1`、`plan-v1`、`review-v1`；文案见 [04](04-ai-integration.md)。
+- `VisionPrompt`/`VisionParser`/`VisionAnalyzer`：vision-v1 只允许严格 JSON；解析后夹逼克数/热量/宏量/置信度并重算总热量，空 items 但有总热量时合成“整餐”，低置信/有 questions/异常热量标 `NEEDS_REVIEW`。
+- `VisionDraft`：M4-06 的可编辑结果；改克数按参考克数比例重算分项与总量，区间按原始区间比例缩放并保证 `low < total < high`；整餐兜底项固定不缩放。
+- 保存照片餐：`MealRepository.addPhotoMeal` 在 `MealLensDatabase.withTransaction` 内 upsert `meal_entry`（`status=CONFIRMED`、`source=PHOTO`、`photoPath/thumbPath`）并替换 `food_item`；照片/缩略图从 cache 复制到 `filesDir/meal_photos/`。失败保留 draft 并清理新文件；保存后 Snackbar 撤销调用 `deleteMeal` 软删除，恢复今日总额。
 - `AiCallLogger`：每次调用写 `ai_call`（成功/失败都写，重试的每次尝试各写一条；`tokens` 可空）。
 - `AiErrorMapper`：HTTP/网络/解析 → `AppError`，UI 文案见 §10。
 
 ## 9. 媒体管线
 
 1. CameraX 输出 JPEG（或 Photo Picker URI）。
-2. `PhotoStore.saveOriginal`：按 EXIF 方向旋转 → 长边 1280 → JPEG 82 → 去 EXIF → 写 `files/photos`；缩略图 320。
-3. 上传副本：长边 1024 → JPEG 82 → 读入 ByteArray → base64；用完删除 `cache/ai`。
-4. dHash：9×8 灰度 → 64bit；存 `app_meta` 最近 50 条哈希（或单独小表，P1）。
-5. 删除记录：删照片/缩略图；软删除 7 天后清理孤儿文件（启动时扫描）。
+2. `MealImageProcessor.process`：采样解码 → 按 EXIF 旋转/镜像 → 生成上传副本（长边 1024、JPEG 82）、预览（1280、JPEG 88）、缩略图（320、JPEG 85），全部重新编码，不保留 EXIF/GPS。
+3. 文件写入 `cacheDir/meal_images/`；确认页读取 preview；完成/重拍后清理临时文件。
+4. dHash：9×8 灰度 → 64bit；确认页展示，后续用于重复餐食提示（M4-05/M4-06）。
+5. AI 请求只读取上传副本，按 base64 data URL 发送。
+6. 保存照片餐时把 preview/thumb 复制到 `filesDir/meal_photos/{entryId}_photo.jpg` / `_thumb.jpg`，与 `meal_entry`、`food_item` 同一事务写入。
+7. 删除记录：删照片/缩略图；软删除 7 天后清理孤儿文件（启动时扫描）。
 
 ## 10. 错误模型
 

@@ -33,11 +33,11 @@ import io.github.origami019.meallens.R
 import io.github.origami019.meallens.ui.feature.disclaimer.DisclaimerRoute
 import io.github.origami019.meallens.ui.feature.history.HistoryRoute
 import io.github.origami019.meallens.ui.feature.manual.ManualEntryRoute
+import io.github.origami019.meallens.ui.feature.camera.CameraRoute
 import io.github.origami019.meallens.ui.feature.onboarding.OnboardingRoute
 import io.github.origami019.meallens.ui.feature.settings.ModelSettingsRoute
 import io.github.origami019.meallens.ui.feature.today.TodayRoute
 import io.github.origami019.meallens.ui.navigation.TopLevelDestination
-import io.github.origami019.meallens.ui.screens.CameraPlaceholder
 import io.github.origami019.meallens.ui.screens.PlanPlaceholder
 import io.github.origami019.meallens.ui.screens.ProfileScreen
 
@@ -202,7 +202,10 @@ private fun MealLensNavHost(
             ModelSettingsRoute(onBack = { navController.popBackStack() })
         }
         composable(CAMERA_ROUTE) {
-            CameraPlaceholder(onBack = { navController.popBackStack() })
+            CameraRoute(
+                onBack = { navController.popBackStack() },
+                onDone = { navController.popBackStack() },
+            )
         }
         composable(DISCLAIMER_ROUTE) {
             DisclaimerRoute(
