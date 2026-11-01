@@ -95,6 +95,15 @@ interface MealPlanDao {
 
     @Query("UPDATE meal_plan SET adoptedEntryId = :entryId WHERE id = :planId")
     suspend fun markAdopted(planId: Long, entryId: String)
+
+    @Query("UPDATE meal_plan SET adoptedEntryId = NULL WHERE id = :planId")
+    suspend fun clearAdopted(planId: Long)
+
+    @Query("UPDATE meal_plan SET adoptedEntryId = NULL WHERE date = :date AND mealType = :mealType")
+    suspend fun clearAdoptedForMeal(date: String, mealType: MealType)
+
+    @Query("DELETE FROM meal_plan WHERE date = :date")
+    suspend fun deleteByDate(date: String)
 }
 
 @Dao

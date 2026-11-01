@@ -35,10 +35,10 @@ import io.github.origami019.meallens.ui.feature.history.HistoryRoute
 import io.github.origami019.meallens.ui.feature.manual.ManualEntryRoute
 import io.github.origami019.meallens.ui.feature.camera.CameraRoute
 import io.github.origami019.meallens.ui.feature.onboarding.OnboardingRoute
+import io.github.origami019.meallens.ui.feature.plan.PlanRoute
 import io.github.origami019.meallens.ui.feature.settings.ModelSettingsRoute
 import io.github.origami019.meallens.ui.feature.today.TodayRoute
 import io.github.origami019.meallens.ui.navigation.TopLevelDestination
-import io.github.origami019.meallens.ui.screens.PlanPlaceholder
 import io.github.origami019.meallens.ui.screens.ProfileScreen
 
 private const val CAMERA_ROUTE = "camera"
@@ -61,7 +61,7 @@ fun MealLensRoot(
     val currentRoute = backStackEntry?.destination?.route
     val topLevelRoutes = remember { TopLevelDestination.entries.map { it.route }.toSet() }
     val showNavigation = currentRoute != null && topLevelRoutes.contains(currentRoute)
-    val showFab = showNavigation
+    val showFab = currentRoute == TopLevelDestination.TODAY.route
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val isCompact = maxWidth < 600.dp
@@ -179,7 +179,11 @@ private fun MealLensNavHost(
                 onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
             )
         }
-        composable(TopLevelDestination.PLAN.route) { PlanPlaceholder() }
+        composable(TopLevelDestination.PLAN.route) {
+            PlanRoute(
+                onOpenProfile = { navController.navigate(DISCLAIMER_ROUTE) },
+            )
+        }
         composable(TopLevelDestination.HISTORY.route) {
             HistoryRoute(
                 onEditMeal = { id ->

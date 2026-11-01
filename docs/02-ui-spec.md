@@ -78,7 +78,7 @@ Android 12+ 默认开启动态取色（Material You）；关闭或低版本时�
 
 ### 2.4 图标
 
-Material Symbols Outlined，24dp；选中态可用 filled。核心图标：今日（today）、三餐（restaurant）、记录（calendar_month）、我的（person）、相机（photo_camera）、换一换（swap_horiz）、做法（menu_book）、已记录（check_circle）、备份（cloud_upload）、设置（settings）。
+Material Symbols Outlined，24dp；选中态可用 filled。核心图标：今日（today）、三餐（restaurant）、记录（calendar_month）、我的（person）、相机（photo_camera）、换一换（swap_horiz）、食材（menu_book）、已记录（check_circle）、备份（cloud_upload）、设置（settings）。
 
 ## 3. 组件规范
 
@@ -103,10 +103,10 @@ Material Symbols Outlined，24dp；选中态可用 filled。核心图标：今�
 - 顶部：餐次（titleLarge）+ “目标 627 kcal”（labelMedium，`onSurfaceVariant`）。
 - 主标题：方案名（titleMedium，最多 2 行）。
 - 信息行：`610 kcal · 蛋白 28g · 10 分钟`（bodyMedium，数字 tabular）。
-- 操作行：[换一换]（text button）、[看做法]（text button）、[我吃了]（filled tonal）。
+- 操作行：[换一换]（text button）、[看食材]（text button）、[我吃了]（filled tonal）。
 - 已采纳：按钮变“已记录 ✓”，点击进 S-07；卡片左侧 3dp `primary` 竖条。
 - 换一换：两张方案交叉淡入 200ms；不出现加载态。
-- 内容长度：标题最多 20 字；超出省略，做法里完整显示。
+- 内容长度：标题最多 20 字；超出省略，食材弹层里完整显示。
 - 页面级：顶部日期 + 目标；右上角溢出菜单“重新生成 / 使用示例计划”；底部周复盘卡。重新生成必须二次确认。
 
 ### 3.4 MealLogRow（S-02/S-08）
@@ -220,21 +220,21 @@ Material Symbols Outlined，24dp；选中态可用 filled。核心图标：今�
 │ ┌──────────────────────────────┐ │
 │ │ 燕麦牛奶碗 + 水煮蛋           │ │
 │ │ 610 kcal · 蛋白 28g · 10 分钟 │ │
-│ │ [换一换] [看做法]   [我吃了]  │ │
+│ │ [换一换] [看食材]   [我吃了]  │ │
 │ └──────────────────────────────┘ │
 │                                  │
 │ 午餐 · 目标 836 kcal              │
 │ ┌──────────────────────────────┐ │
 │ │ 番茄炒蛋盖饭 + 清炒时蔬       │ │
 │ │ 820 kcal · 蛋白 35g · 20 分钟 │ │
-│ │ [换一换] [看做法]   [我吃了]  │ │
+│ │ [换一换] [看食材]   [我吃了]  │ │
 │ └──────────────────────────────┘ │
 │                                  │
 │ 晚餐 · 目标 627 kcal              │
 │ ┌──────────────────────────────┐ │
 │ │ 香煎鸡胸 + 杂粮饭 + 西兰花    │ │
 │ │ 630 kcal · 蛋白 42g · 25 分钟 │ │
-│ │ [换一换] [看做法]   [我吃了]  │ │
+│ │ [换一换] [看食材]   [我吃了]  │ │
 │ └──────────────────────────────┘ │
 │                                  │
 │ 本周复盘  均重 -0.4kg  查看 ›     │
