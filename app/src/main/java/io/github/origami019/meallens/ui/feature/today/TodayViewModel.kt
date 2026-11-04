@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.origami019.meallens.data.local.MealEntryEntity
+import io.github.origami019.meallens.data.local.WeightLogDao
+import io.github.origami019.meallens.data.local.WeightLogEntity
 import io.github.origami019.meallens.data.repository.MealRepository
 import io.github.origami019.meallens.data.repository.ProfileRepository
 import java.time.LocalDate
@@ -25,6 +27,8 @@ data class TodayUiState(
     val targetProteinG: Int? = null,
     val targetFatG: Int? = null,
     val targetCarbG: Int? = null,
+    val weightTodayKg: Double? = null,
+    val weightLatestKg: Double? = null,
     val hasProfile: Boolean = false,
     val isLoading: Boolean = true,
 )
@@ -33,6 +37,7 @@ data class TodayUiState(
 class TodayViewModel @Inject constructor(
     private val repository: MealRepository,
     private val profileRepository: ProfileRepository,
+    private val weightLogDao: WeightLogDao,
 ) : ViewModel() {
     private val date = LocalDate.now().toString()
 
@@ -40,7 +45,11 @@ class TodayViewModel @Inject constructor(
         repository.observeDay(date),
         profileRepository.observeProfile(),
         profileRepository.observeTarget(date),
-    ) { entries, profile, target ->
+        weightLogDao.observeRange("0000-01-01", date),
+    ) { entries, profile, target, weights ->
+        val todayWeight = weights.lastOrNull { it.date == date }
+        val latestWeight = weights.maxByOrNull { it.date }
+
         TodayUiState(
             date = date,
             entries = entries,
@@ -52,6 +61,8 @@ class TodayViewModel @Inject constructor(
             targetProteinG = target?.proteinG,
             targetFatG = target?.fatG,
             targetCarbG = target?.carbG,
+            weightTodayKg = todayWeight?.weightKg,
+            weightLatestKg = latestWeight?.weightKg,
             hasProfile = profile != null,
             isLoading = false,
         )
@@ -70,6 +81,21 @@ class TodayViewModel @Inject constructor(
     fun deleteEntry(id: String) {
         viewModelScope.launch {
             repository.deleteMeal(id)
+        }
+    }
+
+    fun saveWeight(weightKg: Double) {
+        viewModelScope.launch {
+            val existing = weightLogDao.getByDate(date)
+            weightLogDao.upsert(
+                WeightLogEntity(
+                    id = existing?.id ?: 0,
+                    date = date,
+                    weightKg = weightKg,
+                    note = existing?.note,
+                    createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+                ),
+            )
         }
     }
 }

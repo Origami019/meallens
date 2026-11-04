@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.origami019.meallens.R
+import io.github.origami019.meallens.domain.settings.WeightUnit
+import io.github.origami019.meallens.ui.settings.LocalWeightUnit
 
 @Composable
 fun TodayPlaceholder() {
@@ -158,8 +161,10 @@ fun ProfileScreen(
     onOpenOnboarding: () -> Unit,
     onOpenCamera: () -> Unit,
     onOpenModelSettings: () -> Unit,
+    onSelectWeightUnit: (WeightUnit) -> Unit,
 ) {
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val weightUnit = LocalWeightUnit.current
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -207,6 +212,34 @@ fun ProfileScreen(
                         onCheckedChange = { onToggleDynamicColor() },
                         enabled = dynamicSupported,
                     )
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_weight_unit),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.settings_weight_unit_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = weightUnit == WeightUnit.KG,
+                            onClick = { onSelectWeightUnit(WeightUnit.KG) },
+                            label = { Text(stringResource(R.string.weight_unit_kg)) },
+                        )
+                        FilterChip(
+                            selected = weightUnit == WeightUnit.JIN,
+                            onClick = { onSelectWeightUnit(WeightUnit.JIN) },
+                            label = { Text(stringResource(R.string.weight_unit_jin)) },
+                        )
+                    }
                 }
             }
 

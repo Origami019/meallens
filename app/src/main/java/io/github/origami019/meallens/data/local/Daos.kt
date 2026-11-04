@@ -27,6 +27,9 @@ interface WeightLogDao {
     @Query("SELECT * FROM weight_log ORDER BY date DESC LIMIT 1")
     suspend fun latest(): WeightLogEntity?
 
+    @Query("SELECT * FROM weight_log WHERE date = :date LIMIT 1")
+    suspend fun getByDate(date: String): WeightLogEntity?
+
     @Upsert
     suspend fun upsert(weight: WeightLogEntity)
 

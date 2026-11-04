@@ -1,6 +1,7 @@
 package io.github.origami019.meallens.ui.feature.today
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.Restaurant
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -24,6 +26,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,14 +38,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.origami019.meallens.R
 import io.github.origami019.meallens.data.local.MealEntryEntity
 import io.github.origami019.meallens.data.local.MealType
+import io.github.origami019.meallens.domain.settings.WeightUnit
 import io.github.origami019.meallens.ui.components.CalorieRing
 import io.github.origami019.meallens.ui.components.MacroBar
+import io.github.origami019.meallens.ui.settings.LocalWeightUnit
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -62,6 +68,7 @@ fun TodayRoute(
         onAddMeal = onAddMeal,
         onEditMeal = onEditMeal,
         onDeleteMeal = viewModel::deleteEntry,
+        onSaveWeight = viewModel::saveWeight,
         onOpenOnboarding = onOpenOnboarding,
     )
 }
@@ -72,9 +79,12 @@ private fun TodayScreen(
     onAddMeal: () -> Unit,
     onEditMeal: (String) -> Unit,
     onDeleteMeal: (String) -> Unit,
+    onSaveWeight: (Double) -> Unit,
     onOpenOnboarding: () -> Unit,
 ) {
+    val weightUnit = LocalWeightUnit.current
     var pendingDelete by remember { mutableStateOf<MealEntryEntity?>(null) }
+    var showWeightDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -104,6 +114,14 @@ private fun TodayScreen(
                         onOpenOnboarding = onOpenOnboarding,
                     )
                 }
+            }
+
+            item {
+                WeightCard(
+                    state = state,
+                    unit = weightUnit,
+                    onRecord = { showWeightDialog = true },
+                )
             }
 
             item {
@@ -160,8 +178,151 @@ private fun TodayScreen(
                 },
             )
         }
+
+        if (showWeightDialog) {
+            WeightDialog(
+                initialWeight = state.weightTodayKg,
+                unit = weightUnit,
+                onDismiss = { showWeightDialog = false },
+                onSave = { weight ->
+                    onSaveWeight(weight)
+                    showWeightDialog = false
+                },
+            )
+        }
     }
 }
+
+@Composable
+private fun WeightCard(
+    state: TodayUiState,
+    unit: WeightUnit,
+    onRecord: () -> Unit,
+) {
+    val todayLabel = state.weightTodayKg?.let { formatWeight(it, unit) }
+    val latestLabel = state.weightLatestKg?.let { formatWeight(it, unit) }
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onRecord),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.MonitorWeight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.weight_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = todayLabel?.let { stringResource(R.string.weight_today, it) }
+                        ?: stringResource(R.string.weight_not_today),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (todayLabel == null && latestLabel != null) {
+                    Text(
+                        text = stringResource(R.string.weight_latest, latestLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            TextButton(onClick = onRecord) {
+                Text(
+                    if (state.weightTodayKg != null) {
+                        stringResource(R.string.weight_edit)
+                    } else {
+                        stringResource(R.string.weight_record)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WeightDialog(
+    initialWeight: Double?,
+    unit: WeightUnit,
+    onDismiss: () -> Unit,
+    onSave: (Double) -> Unit,
+) {
+    var input by remember(initialWeight, unit) {
+        mutableStateOf(initialWeight?.let { formatWeightValue(it, unit) } ?: "")
+    }
+    var error by remember { mutableStateOf<String?>(null) }
+    val range = unit.inputRange()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.weight_dialog_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = {
+                        input = it
+                        error = null
+                    },
+                    label = {
+                        Text(stringResource(R.string.weight_dialog_label, unit.symbol))
+                    },
+                    singleLine = true,
+                    isError = error != null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                Text(
+                    text = error ?: stringResource(R.string.weight_dialog_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (error != null) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val value = input.trim().toDoubleOrNull()
+                    if (value == null || value < range.start || value > range.endInclusive) {
+                        error = "请输入 ${range.start.toInt()}–${range.endInclusive.toInt()} ${unit.symbol}"
+                    } else {
+                        onSave(unit.toKg(value))
+                    }
+                },
+            ) {
+                Text(stringResource(R.string.action_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private fun formatWeightValue(valueKg: Double, unit: WeightUnit): String =
+    String.format(Locale.CHINA, "%.1f", unit.fromKg(valueKg))
+
+private fun formatWeight(valueKg: Double, unit: WeightUnit): String =
+    "${formatWeightValue(valueKg, unit)} ${unit.symbol}"
 
 @Composable
 private fun SummaryCard(state: TodayUiState) {

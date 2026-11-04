@@ -35,6 +35,16 @@
     <string name="today_macro_value">%1$d / %2$d g</string>
     <string name="today_ring_desc">今日已摄入 %1$d 千卡，目标 %2$d 千卡，剩余 %3$d 千卡</string>
     <string name="today_ring_over_desc">今日已摄入 %1$d 千卡，超出目标 %2$d 千卡</string>
+    <string name="weight_title">体重</string>
+    <string name="weight_today">今天 %1$s</string>
+    <string name="weight_not_today">今天还没记录</string>
+    <string name="weight_latest">最近 %1$s</string>
+    <string name="weight_record">记录</string>
+    <string name="weight_edit">修改</string>
+    <string name="weight_dialog_title">记录体重</string>
+    <string name="weight_dialog_label">体重（%1$s）</string>
+    <string name="weight_dialog_note">一天只保留一条；再次保存会覆盖今天。</string>
+    <string name="action_save">保存</string>
     <string name="delete_title">删除这条记录？</string>
     <string name="delete_body">「%1$s」将从今日页移除。</string>
     <string name="action_delete">删除</string>
@@ -106,6 +116,10 @@
     <string name="settings_dynamic">动态取色</string>
     <string name="settings_dynamic_desc">Android 12+ 使用壁纸颜色</string>
     <string name="settings_dynamic_unavailable">当前系统不支持动态取色</string>
+    <string name="settings_weight_unit">体重单位</string>
+    <string name="settings_weight_unit_desc">全局使用公斤或斤显示和录入体重</string>
+    <string name="weight_unit_kg">公斤（kg）</string>
+    <string name="weight_unit_jin">斤</string>
     <string name="settings_ai_title">AI 模型</string>
     <string name="settings_ai_desc">配置拍照识别和三餐生成使用的模型</string>
     <string name="settings_ai_open">模型与 API Key</string>

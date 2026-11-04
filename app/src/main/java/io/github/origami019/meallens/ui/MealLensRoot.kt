@@ -30,6 +30,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.origami019.meallens.R
+import io.github.origami019.meallens.domain.settings.WeightUnit
 import io.github.origami019.meallens.ui.feature.disclaimer.DisclaimerRoute
 import io.github.origami019.meallens.ui.feature.history.HistoryRoute
 import io.github.origami019.meallens.ui.feature.manual.ManualEntryRoute
@@ -55,6 +56,7 @@ fun MealLensRoot(
     dynamicColor: Boolean,
     onToggleDarkTheme: () -> Unit,
     onToggleDynamicColor: () -> Unit,
+    onSelectWeightUnit: (WeightUnit) -> Unit,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -88,6 +90,7 @@ fun MealLensRoot(
                     dynamicColor = dynamicColor,
                     onToggleDarkTheme = onToggleDarkTheme,
                     onToggleDynamicColor = onToggleDynamicColor,
+                    onSelectWeightUnit = onSelectWeightUnit,
                     modifier = Modifier.padding(innerPadding),
                 )
             }
@@ -120,6 +123,7 @@ fun MealLensRoot(
                         dynamicColor = dynamicColor,
                         onToggleDarkTheme = onToggleDarkTheme,
                         onToggleDynamicColor = onToggleDynamicColor,
+                        onSelectWeightUnit = onSelectWeightUnit,
                         modifier = Modifier.padding(innerPadding),
                     )
                 }
@@ -163,6 +167,7 @@ private fun MealLensNavHost(
     dynamicColor: Boolean,
     onToggleDarkTheme: () -> Unit,
     onToggleDynamicColor: () -> Unit,
+    onSelectWeightUnit: (WeightUnit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     NavHost(
@@ -200,6 +205,7 @@ private fun MealLensNavHost(
                 onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
                 onOpenCamera = { navController.navigate(CAMERA_ROUTE) },
                 onOpenModelSettings = { navController.navigate(MODEL_SETTINGS_ROUTE) },
+                onSelectWeightUnit = onSelectWeightUnit,
             )
         }
         composable(MODEL_SETTINGS_ROUTE) {
