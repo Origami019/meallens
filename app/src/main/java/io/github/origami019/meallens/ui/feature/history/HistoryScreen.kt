@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronLeft
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Restaurant
@@ -26,7 +24,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
@@ -65,8 +62,9 @@ fun HistoryRoute(
     val state by viewModel.uiState.collectAsState()
     HistoryScreen(
         state = state,
-        onPreviousDay = viewModel::previousDay,
-        onNextDay = viewModel::nextDay,
+        onPreviousMonth = viewModel::previousMonth,
+        onNextMonth = viewModel::nextMonth,
+        onSelectDate = viewModel::selectDate,
         onToday = viewModel::goToday,
         onEditMeal = onEditMeal,
         onDeleteMeal = viewModel::deleteEntry,
@@ -77,8 +75,9 @@ fun HistoryRoute(
 @Composable
 private fun HistoryScreen(
     state: HistoryUiState,
-    onPreviousDay: () -> Unit,
-    onNextDay: () -> Unit,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
+    onSelectDate: (LocalDate) -> Unit,
     onToday: () -> Unit,
     onEditMeal: (String) -> Unit,
     onDeleteMeal: (String) -> Unit,
@@ -107,13 +106,26 @@ private fun HistoryScreen(
                 style = MaterialTheme.typography.headlineMedium,
             )
             Spacer(modifier = Modifier.height(8.dp))
-            DateNavigator(
-                state = state,
-                onPreviousDay = onPreviousDay,
-                onNextDay = onNextDay,
+            HistoryMonthCalendar(
+                month = state.displayedMonth,
+                cells = state.calendarCells,
+                selectedDate = state.selectedDate,
+                today = LocalDate.now(),
+                onPreviousMonth = onPreviousMonth,
+                onNextMonth = onNextMonth,
+                onSelectDate = onSelectDate,
                 onToday = onToday,
             )
             Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (state.isToday) {
+                    "今天 · ${formatDate(state.selectedDate)}"
+                } else {
+                    formatDate(state.selectedDate)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(vertical = 4.dp),
+            )
 
             if (state.entries.isEmpty()) {
                 EmptyHistory()
@@ -200,52 +212,6 @@ private fun HistoryScreen(
     }
 }
 
-@Composable
-private fun DateNavigator(
-    state: HistoryUiState,
-    onPreviousDay: () -> Unit,
-    onNextDay: () -> Unit,
-    onToday: () -> Unit,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onPreviousDay) {
-            Icon(
-                imageVector = Icons.Outlined.ChevronLeft,
-                contentDescription = stringResource(R.string.history_prev),
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = if (state.isToday) {
-                    "今天 · ${formatDate(state.selectedDate)}"
-                } else {
-                    formatDate(state.selectedDate)
-                },
-                style = MaterialTheme.typography.titleMedium,
-            )
-            if (!state.isToday) {
-                TextButton(onClick = onToday) {
-                    Text(stringResource(R.string.history_today))
-                }
-            }
-        }
-        IconButton(
-            onClick = onNextDay,
-            enabled = !state.isToday,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ChevronRight,
-                contentDescription = stringResource(R.string.history_next),
-            )
-        }
-    }
-}
 
 @Composable
 private fun HistoryRow(

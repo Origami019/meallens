@@ -187,6 +187,8 @@ class PlanGeneratorTest {
     private class FakeMealEntryDao : MealEntryDao {
         override fun observeByDate(date: String): Flow<List<MealEntryEntity>> = flowOf(emptyList())
 
+        override fun observeDatesInRange(from: String, to: String): Flow<List<String>> = flowOf(emptyList())
+
         override suspend fun get(id: String): MealEntryEntity? = null
 
         override suspend fun recent(limit: Int): List<MealEntryEntity> = emptyList()
