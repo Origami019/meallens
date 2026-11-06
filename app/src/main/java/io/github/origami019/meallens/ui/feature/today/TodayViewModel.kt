@@ -16,6 +16,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+data class WeightTrendPoint(
+    val date: LocalDate,
+    val weightKg: Double?,
+)
+
 data class TodayUiState(
     val date: String,
     val entries: List<MealEntryEntity> = emptyList(),
@@ -29,6 +34,7 @@ data class TodayUiState(
     val targetCarbG: Int? = null,
     val weightTodayKg: Double? = null,
     val weightLatestKg: Double? = null,
+    val weightTrend: List<WeightTrendPoint> = emptyList(),
     val hasProfile: Boolean = false,
     val isLoading: Boolean = true,
 )
@@ -49,6 +55,16 @@ class TodayViewModel @Inject constructor(
     ) { entries, profile, target, weights ->
         val todayWeight = weights.lastOrNull { it.date == date }
         val latestWeight = weights.maxByOrNull { it.date }
+        val end = LocalDate.parse(date)
+        val start = end.minusDays(6)
+        val trendByDate = weights
+            .filter { it.date in start.toString()..date }
+            .groupBy { it.date }
+            .mapValues { (_, values) -> values.maxByOrNull { it.createdAt }?.weightKg }
+        val weightTrend = (0..6).map { offset ->
+            val day = start.plusDays(offset.toLong())
+            WeightTrendPoint(day, trendByDate[day.toString()])
+        }
 
         TodayUiState(
             date = date,
@@ -63,6 +79,7 @@ class TodayViewModel @Inject constructor(
             targetCarbG = target?.carbG,
             weightTodayKg = todayWeight?.weightKg,
             weightLatestKg = latestWeight?.weightKg,
+            weightTrend = weightTrend,
             hasProfile = profile != null,
             isLoading = false,
         )

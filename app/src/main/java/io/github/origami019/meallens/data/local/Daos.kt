@@ -60,6 +60,12 @@ interface MealEntryDao {
     )
     fun observeDatesInRange(from: String, to: String): Flow<List<String>>
 
+    @Query(
+        "SELECT * FROM meal_entry " +
+            "WHERE localDate BETWEEN :from AND :to AND deletedAt IS NULL ORDER BY localDate, eatenAt",
+    )
+    fun observeRange(from: String, to: String): Flow<List<MealEntryEntity>>
+
     @Query("SELECT * FROM meal_entry WHERE id = :id AND deletedAt IS NULL")
     suspend fun get(id: String): MealEntryEntity?
 

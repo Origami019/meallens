@@ -1,5 +1,6 @@
 package io.github.origami019.meallens.ui.feature.today
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -60,6 +63,7 @@ fun TodayRoute(
     onAddMeal: () -> Unit,
     onEditMeal: (String) -> Unit,
     onOpenOnboarding: () -> Unit,
+    onOpenTrend: () -> Unit,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -70,6 +74,7 @@ fun TodayRoute(
         onDeleteMeal = viewModel::deleteEntry,
         onSaveWeight = viewModel::saveWeight,
         onOpenOnboarding = onOpenOnboarding,
+        onOpenTrend = onOpenTrend,
     )
 }
 
@@ -81,6 +86,7 @@ private fun TodayScreen(
     onDeleteMeal: (String) -> Unit,
     onSaveWeight: (Double) -> Unit,
     onOpenOnboarding: () -> Unit,
+    onOpenTrend: () -> Unit,
 ) {
     val weightUnit = LocalWeightUnit.current
     var pendingDelete by remember { mutableStateOf<MealEntryEntity?>(null) }
@@ -121,6 +127,14 @@ private fun TodayScreen(
                     state = state,
                     unit = weightUnit,
                     onRecord = { showWeightDialog = true },
+                )
+            }
+
+            item {
+                WeightTrendCard(
+                    state = state,
+                    unit = weightUnit,
+                    onOpenTrend = onOpenTrend,
                 )
             }
 
@@ -192,6 +206,100 @@ private fun TodayScreen(
         }
     }
 }
+
+@Composable
+private fun WeightTrendCard(
+    state: TodayUiState,
+    unit: WeightUnit,
+    onOpenTrend: () -> Unit,
+) {
+    val values = state.weightTrend.mapNotNull { it.weightKg }
+    val minValue = values.minOrNull() ?: 0.0
+    val maxValue = values.maxOrNull() ?: 0.0
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenTrend),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("一周体重", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (values.isEmpty()) "记录体重后显示趋势" else "最近 7 天 · 点看详情",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    "详情",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (values.isNotEmpty()) {
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = 56.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    state.weightTrend.forEach { point ->
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            val value = point.weightKg
+                            if (value != null) {
+                                Text(
+                                    formatWeightValue(value, unit),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                )
+                                val fraction = if (maxValue - minValue < 0.01) {
+                                    0.5
+                                } else {
+                                    ((value - minValue) / (maxValue - minValue)).coerceIn(0.0, 1.0)
+                                }
+                                Box(
+                                    Modifier
+                                        .width(18.dp)
+                                        .height((10 + 52 * fraction).dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.primary,
+                                            RoundedCornerShape(4.dp),
+                                        ),
+                                )
+                            } else {
+                                Spacer(Modifier.height(16.dp))
+                                Box(
+                                    Modifier
+                                        .width(18.dp)
+                                        .height(4.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.surfaceVariant,
+                                            RoundedCornerShape(2.dp),
+                                        ),
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                dayLabel(point.date),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun dayLabel(date: LocalDate): String =
+    "一二三四五六日"[date.dayOfWeek.value - 1].toString()
 
 @Composable
 private fun WeightCard(

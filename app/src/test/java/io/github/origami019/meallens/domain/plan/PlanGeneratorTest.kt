@@ -189,6 +189,8 @@ class PlanGeneratorTest {
 
         override fun observeDatesInRange(from: String, to: String): Flow<List<String>> = flowOf(emptyList())
 
+        override fun observeRange(from: String, to: String): Flow<List<MealEntryEntity>> = flowOf(emptyList())
+
         override suspend fun get(id: String): MealEntryEntity? = null
 
         override suspend fun recent(limit: Int): List<MealEntryEntity> = emptyList()

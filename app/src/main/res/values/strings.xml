@@ -120,6 +120,9 @@
     <string name="settings_weight_unit_desc">全局使用公斤或斤显示和录入体重</string>
     <string name="weight_unit_kg">公斤（kg）</string>
     <string name="weight_unit_jin">斤</string>
+    <string name="settings_trend_title">趋势</string>
+    <string name="settings_trend_desc">体重与饮食变化</string>
+    <string name="settings_trend_open">查看趋势</string>
     <string name="settings_ai_title">AI 模型</string>
     <string name="settings_ai_desc">配置拍照识别和三餐生成使用的模型</string>
     <string name="settings_ai_open">模型与 API Key</string>

@@ -40,6 +40,7 @@ import io.github.origami019.meallens.ui.feature.plan.PlanRoute
 import io.github.origami019.meallens.ui.feature.settings.ModelSettingsRoute
 import io.github.origami019.meallens.ui.feature.today.TodayRoute
 import io.github.origami019.meallens.ui.navigation.TopLevelDestination
+import io.github.origami019.meallens.ui.feature.trend.TrendRoute
 import io.github.origami019.meallens.ui.screens.ProfileScreen
 
 private const val CAMERA_ROUTE = "camera"
@@ -47,6 +48,7 @@ private const val DISCLAIMER_ROUTE = "disclaimer"
 private const val MODEL_SETTINGS_ROUTE = "model_settings"
 private const val ONBOARDING_ROUTE = "onboarding"
 private const val MANUAL_ENTRY_ROUTE = "manual_entry"
+private const val TREND_ROUTE = "trend"
 private const val MANUAL_ENTRY_ID_ARG = "entryId"
 private const val MANUAL_ENTRY_PATTERN = "$MANUAL_ENTRY_ROUTE?$MANUAL_ENTRY_ID_ARG={$MANUAL_ENTRY_ID_ARG}"
 
@@ -182,6 +184,7 @@ private fun MealLensNavHost(
                     navController.navigate("$MANUAL_ENTRY_ROUTE?$MANUAL_ENTRY_ID_ARG=$id")
                 },
                 onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
+                onOpenTrend = { navController.navigate(TREND_ROUTE) },
             )
         }
         composable(TopLevelDestination.PLAN.route) {
@@ -208,6 +211,10 @@ private fun MealLensNavHost(
                 onSelectWeightUnit = onSelectWeightUnit,
             )
         }
+        composable(TREND_ROUTE) {
+            TrendRoute(onBack = { navController.popBackStack() })
+        }
+
         composable(MODEL_SETTINGS_ROUTE) {
             ModelSettingsRoute(onBack = { navController.popBackStack() })
         }
