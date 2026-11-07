@@ -8,10 +8,15 @@ import io.github.origami019.meallens.data.local.WeightLogDao
 import io.github.origami019.meallens.data.local.WeightLogEntity
 import io.github.origami019.meallens.data.repository.MealRepository
 import io.github.origami019.meallens.data.repository.ProfileRepository
+import io.github.origami019.meallens.data.repository.WeeklyAdjustmentResult
+import io.github.origami019.meallens.data.repository.WeeklyReviewRepository
+import io.github.origami019.meallens.domain.review.WeeklyReview
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,6 +40,7 @@ data class TodayUiState(
     val weightTodayKg: Double? = null,
     val weightLatestKg: Double? = null,
     val weightTrend: List<WeightTrendPoint> = emptyList(),
+    val weeklyReview: WeeklyReview? = null,
     val hasProfile: Boolean = false,
     val isLoading: Boolean = true,
 )
@@ -44,15 +50,21 @@ class TodayViewModel @Inject constructor(
     private val repository: MealRepository,
     private val profileRepository: ProfileRepository,
     private val weightLogDao: WeightLogDao,
+    private val weeklyReviewRepository: WeeklyReviewRepository,
 ) : ViewModel() {
     private val date = LocalDate.now().toString()
+    private val weeklyReview = MutableStateFlow<WeeklyReview?>(null)
+    private val reviewMessageState = MutableStateFlow<String?>(null)
+
+    val reviewMessage: StateFlow<String?> = reviewMessageState.asStateFlow()
 
     val uiState: StateFlow<TodayUiState> = combine(
         repository.observeDay(date),
         profileRepository.observeProfile(),
         profileRepository.observeTarget(date),
         weightLogDao.observeRange("0000-01-01", date),
-    ) { entries, profile, target, weights ->
+        weeklyReview,
+    ) { entries, profile, target, weights, review ->
         val todayWeight = weights.lastOrNull { it.date == date }
         val latestWeight = weights.maxByOrNull { it.date }
         val end = LocalDate.parse(date)
@@ -80,6 +92,7 @@ class TodayViewModel @Inject constructor(
             weightTodayKg = todayWeight?.weightKg,
             weightLatestKg = latestWeight?.weightKg,
             weightTrend = weightTrend,
+            weeklyReview = review,
             hasProfile = profile != null,
             isLoading = false,
         )
@@ -92,6 +105,7 @@ class TodayViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             profileRepository.ensureTodayTarget(date)
+            refreshWeeklyReview()
         }
     }
 
@@ -113,6 +127,36 @@ class TodayViewModel @Inject constructor(
                     createdAt = existing?.createdAt ?: System.currentTimeMillis(),
                 ),
             )
+            refreshWeeklyReview()
         }
+    }
+
+    fun applyWeeklyReview() {
+        val review = weeklyReview.value ?: return
+        viewModelScope.launch {
+            when (val result = weeklyReviewRepository.applyAdjustment(review)) {
+                is WeeklyAdjustmentResult.Applied -> {
+                    val appliedMessage = "目标已调整：明天起 ${result.targetKcal} kcal/天"
+                    reviewMessageState.value = appliedMessage
+                    weeklyReview.value = review.copy(
+                        suggestedDeltaKcal = null,
+                        message = appliedMessage,
+                    )
+                }
+                is WeeklyAdjustmentResult.Failed -> {
+                    reviewMessageState.value = result.message
+                }
+            }
+        }
+    }
+
+    fun dismissReviewMessage() {
+        reviewMessageState.value = null
+    }
+
+    private suspend fun refreshWeeklyReview() {
+        weeklyReview.value = runCatching {
+            weeklyReviewRepository.load(LocalDate.parse(date))
+        }.getOrNull()
     }
 }

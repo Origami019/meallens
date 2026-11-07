@@ -181,6 +181,9 @@ class PlanGeneratorTest {
 
         override suspend fun get(date: String): DailyTargetEntity? = target
 
+        override suspend fun getRange(from: String, to: String): List<DailyTargetEntity> =
+            listOf(target)
+
         override suspend fun upsert(target: DailyTargetEntity) = Unit
     }
 

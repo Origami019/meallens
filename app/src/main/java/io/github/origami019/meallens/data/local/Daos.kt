@@ -30,6 +30,9 @@ interface WeightLogDao {
     @Query("SELECT * FROM weight_log WHERE date = :date LIMIT 1")
     suspend fun getByDate(date: String): WeightLogEntity?
 
+    @Query("SELECT * FROM weight_log WHERE date BETWEEN :from AND :to ORDER BY date")
+    suspend fun getRange(from: String, to: String): List<WeightLogEntity>
+
     @Upsert
     suspend fun upsert(weight: WeightLogEntity)
 
@@ -44,6 +47,9 @@ interface DailyTargetDao {
 
     @Query("SELECT * FROM daily_target WHERE date = :date")
     suspend fun get(date: String): DailyTargetEntity?
+
+    @Query("SELECT * FROM daily_target WHERE date BETWEEN :from AND :to ORDER BY date")
+    suspend fun getRange(from: String, to: String): List<DailyTargetEntity>
 
     @Upsert
     suspend fun upsert(target: DailyTargetEntity)

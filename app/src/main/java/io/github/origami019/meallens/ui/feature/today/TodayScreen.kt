@@ -48,6 +48,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.origami019.meallens.R
 import io.github.origami019.meallens.data.local.MealEntryEntity
 import io.github.origami019.meallens.data.local.MealType
+import io.github.origami019.meallens.domain.review.WeeklyReview
+import io.github.origami019.meallens.domain.review.WeeklyReviewStatus
 import io.github.origami019.meallens.domain.settings.WeightUnit
 import io.github.origami019.meallens.ui.components.CalorieRing
 import io.github.origami019.meallens.ui.components.MacroBar
@@ -67,26 +69,33 @@ fun TodayRoute(
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val reviewMessage by viewModel.reviewMessage.collectAsState()
     TodayScreen(
         state = state,
+        reviewMessage = reviewMessage,
         onAddMeal = onAddMeal,
         onEditMeal = onEditMeal,
         onDeleteMeal = viewModel::deleteEntry,
         onSaveWeight = viewModel::saveWeight,
         onOpenOnboarding = onOpenOnboarding,
         onOpenTrend = onOpenTrend,
+        onApplyReview = viewModel::applyWeeklyReview,
+        onDismissReviewMessage = viewModel::dismissReviewMessage,
     )
 }
 
 @Composable
 private fun TodayScreen(
     state: TodayUiState,
+    reviewMessage: String?,
     onAddMeal: () -> Unit,
     onEditMeal: (String) -> Unit,
     onDeleteMeal: (String) -> Unit,
     onSaveWeight: (Double) -> Unit,
     onOpenOnboarding: () -> Unit,
     onOpenTrend: () -> Unit,
+    onApplyReview: () -> Unit,
+    onDismissReviewMessage: () -> Unit,
 ) {
     val weightUnit = LocalWeightUnit.current
     var pendingDelete by remember { mutableStateOf<MealEntryEntity?>(null) }
@@ -136,6 +145,18 @@ private fun TodayScreen(
                     unit = weightUnit,
                     onOpenTrend = onOpenTrend,
                 )
+            }
+
+            state.weeklyReview?.let { review ->
+                item {
+                    WeeklyReviewCard(
+                        review = review,
+                        unit = weightUnit,
+                        message = reviewMessage,
+                        onApply = onApplyReview,
+                        onDismissMessage = onDismissReviewMessage,
+                    )
+                }
             }
 
             item {
@@ -300,6 +321,113 @@ private fun WeightTrendCard(
 
 private fun dayLabel(date: LocalDate): String =
     "一二三四五六日"[date.dayOfWeek.value - 1].toString()
+
+
+@Composable
+private fun WeeklyReviewCard(
+    review: WeeklyReview,
+    unit: WeightUnit,
+    message: String?,
+    onApply: () -> Unit,
+    onDismissMessage: () -> Unit,
+) {
+    var showConfirm by remember { mutableStateOf(false) }
+    val statusLabel = when (review.status) {
+        WeeklyReviewStatus.INSUFFICIENT_DATA -> "数据不足"
+        WeeklyReviewStatus.RECORD_MORE -> "先补记录"
+        WeeklyReviewStatus.TOO_FAST -> "掉得过快"
+        WeeklyReviewStatus.PLATEAU_WATCH -> "先观察"
+        WeeklyReviewStatus.PLATEAU -> "平台期"
+        WeeklyReviewStatus.ON_TRACK -> "按计划"
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("本周复盘", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    statusLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(review.message, style = MaterialTheme.typography.bodyMedium)
+            review.averageWeightKg?.let { current ->
+                Spacer(Modifier.height(6.dp))
+                val previous = review.previousAverageWeightKg
+                val delta = review.deltaKg
+                Text(
+                    buildString {
+                        append("本周均重 ${formatWeight(current, unit)}")
+                        if (previous != null) append(" · 上周 ${formatWeight(previous, unit)}")
+                        if (delta != null) {
+                            val converted = unit.fromKg(delta)
+                            append(" · ")
+                            append(String.format(Locale.CHINA, "%+.1f %s", converted, unit.symbol))
+                        }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                "记录 ${review.loggingDays}/7 天 · 完整度 ${String.format(Locale.CHINA, "%.0f%%", review.adherence * 100)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (review.suggestedDeltaKcal != null) {
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (review.suggestedDeltaKcal > 0) "建议每天 +100–150 kcal" else "建议每天 -100–150 kcal",
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    TextButton(onClick = { showConfirm = true }) {
+                        Text("调整目标")
+                    }
+                }
+            }
+            if (message != null) {
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        message,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    TextButton(onClick = onDismissMessage) {
+                        Text("知道了")
+                    }
+                }
+            }
+        }
+    }
+    if (showConfirm) {
+        AlertDialog(
+            onDismissRequest = { showConfirm = false },
+            title = { Text("调整目标？") },
+            text = { Text("从明天起按建议调整每日目标，今天的目标不变。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirm = false
+                        onApply()
+                    },
+                ) {
+                    Text("确认调整")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirm = false }) {
+                    Text("保持")
+                }
+            },
+        )
+    }
+}
 
 @Composable
 private fun WeightCard(
