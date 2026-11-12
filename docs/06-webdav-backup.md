@@ -1,6 +1,15 @@
 # 06 · WebDAV 备份与恢复
 
-> 状态：v1.0（2026-10-24）｜适用版本：v0.1｜相关：[03 架构](03-architecture.md)、[08 质量](08-quality-and-risks.md)
+> 状态：M7-03 简化同步完成（S-12/自动合并/Worker）；用户真机验收通过｜适用版本：v0.1｜相关：[03 架构](03-architecture.md)、[08 质量](08-quality-and-risks.md)
+
+## 0. 当前实现（2026-11-13 简化）
+
+- **不再使用独立备份口令**：备份加密密钥直接由 WebDAV 应用密码派生。
+- 远端固定 `MealLensSync/state.clb` + `meta.json`；只保留一个同步快照。
+- 打开 App 自动同步；WorkManager 每日仅 Wi-Fi 兜底。
+- 合并规则：本地优先，云端只补本地没有的记录；`meal_entry` 按 `updatedAt`/`deletedAt` 取新；不因云端缺失删除本地。
+- 不提供备份列表、选文件恢复、每次输入口令。
+- 下文 §3–§8 中关于备份口令、备份列表、保留 10 份的流程属于**旧版设计**，以本节为准。
 
 ## 1. 目标与非目标
 
@@ -14,7 +23,7 @@
 
 - 不做实时同步、不做多设备双向合并、不做增量备份。
 - 不做云端图片托管；照片是否进备份由用户开关。
-- 不做“找回口令”；忘记即不可恢复。
+- 不提供“找回口令”；密钥随 WebDAV 应用密码变化，换密码后重新同步一次即可。
 - 不支持自签名证书绕过（安全优先）。
 
 ## 2. 配置
@@ -26,11 +35,10 @@
 | url | 仅 `https://`；如 `https://dav.jianguoyun.com/dav/` |
 | username | WebDAV 用户名 |
 | password | **应用密码**，Keystore 加密存 DataStore |
-| remote_path | 默认 `MealLens`；不能含 `..` |
+| remote_path | 固定 `MealLensSync`；不能含 `..` |
 | include_photos | 是否打包照片（体积大） |
 | auto_enabled | 每日自动备份 |
-| passphrase | 备份口令，8–128 字符；不存储明文 |
-| backup_key_enc | 自动备份用的派生密钥（Keystore 加密） |
+
 | last_backup_at / last_status / last_error | 状态 |
 
 - 首次备份要求输入口令两次；自动备份开启时，派生密钥存 Keystore，并在 UI 说明“设备被解锁时可能被读取”。
@@ -86,7 +94,8 @@ thumbs/            （可选）
 ```json
 {
   "format": "CLB1",
-  "schemaVersion": 1,
+  "formatVersion": 1,
+  "schemaVersion": 4,
   "appVersion": "0.1.0",
   "deviceId": "0f3c...",
   "deviceShort": "0f3c",
@@ -98,7 +107,8 @@ thumbs/            （可选）
     "meal_entry": 42,
     "food_item": 88,
     "meal_plan": 6,
-    "dish_cache": 3
+    "dish_cache": 3,
+    "body_measurement": 1
   },
   "includesPhotos": true,
   "photoCount": 12,
@@ -110,7 +120,7 @@ thumbs/            （可选）
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 4,
   "exportedAt": "2026-10-24T08:00:00+08:00",
   "tables": {
     "user_profile": [],
@@ -119,7 +129,8 @@ thumbs/            （可选）
     "meal_entry": [],
     "food_item": [],
     "meal_plan": [],
-    "dish_cache": []
+    "dish_cache": [],
+    "body_measurement": []
   }
 }
 ```
@@ -167,6 +178,15 @@ thumbs/            （可选）
 - 每步失败即停止，返回具体步骤 + HTTP 码。
 - 测试只写一个 16 字节文件，不创建备份。
 
+### 6.1 客户端实现（M7-02）
+
+- `WebDavConfig`：仅接受 `https://`；`remotePath` 拒绝 `.`、`..`、控制字符；`toString()` 隐藏密码。
+- `WebDavClient.testConnection()`：按上述 5 步顺序执行，失败即停止并返回步骤、HTTP 码、中文错误；DELETE 失败只记 WARN，不影响成功。
+- 鉴权：Basic Auth；请求统一带 `User-Agent: MealLens/0.1 (Android)`。
+- 错误映射：401 认证、403 权限、404 目录、405 方法、409 冲突、423 锁定、507 空间、413 过大、5xx 服务端、SSL/IO 网络、超时。
+- `WebDavClient.uploadFile()`：先 PUT `*.tmp`，再 MOVE 到最终路径；MOVE 返回 405 时直接 PUT 最终路径。
+- `WebDavXml.parseMultiStatus()`：解析 `href`、`getcontentlength`、`getlastmodified`；禁用 DOCTYPE/外部实体；解析失败统一异常。
+
 ## 7. 备份流程
 
 1. 校验配置、口令、网络、维护状态。
@@ -210,7 +230,7 @@ thumbs/            （可选）
 
 - 备份 `schemaVersion > app` → 拒绝：“备份来自更新版本，请升级 App”。
 - `schemaVersion < app` → 用导入迁移器逐版升级；不支持跨 2 个以上大版本时拒绝。
-- v1 只有 schemaVersion=1；迁移器先留接口。
+- 当前 App Room schemaVersion=4；`formatVersion=1` 是容器格式，`schemaVersion=4` 是数据库结构；迁移器先留接口。
 
 ### 8.2 冲突与合并规则
 

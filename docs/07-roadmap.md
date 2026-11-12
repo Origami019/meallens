@@ -21,7 +21,7 @@
 | M4 | 模型配置 + 相机 + 识别 | 3.0 | M3 | ✅ M4-01 ~ M4-06 完成；真实 Qwen 识别→编辑→保存→Snackbar 撤销通过 |
 | M5 | 三餐推荐 + 离线 + 采纳 | 2.5 | M4 | ✅ M5 全部完成 |
 | M6 | 历史/趋势/周复盘 | 2.0 | M5 | 🚧 M6-04 完成；01b/02b 可选未做 |
-| M7 | WebDAV 备份/恢复 | 1.5 | M6 | Nextcloud/坚果云实测可恢复 |
+| M7 | WebDAV 备份/恢复 | 1.5 | M6 | ✅ 简化同步完成；用户真机验收通过 |
 | M8 | 设置/导出/提醒/打磨 | 1.5 | M7 | 设置完整、CSV 可打开 |
 | M9 | 测试/无障碍/v0.1 发布 | 2.5 | M8 | 签名 APK + 校验和 + Release |
 
@@ -106,9 +106,9 @@
 
 | ID | 任务 | 人日 | 验收 |
 |---|---|---|---|
-| M7-01 | `BackupCrypto`、CLB1 容器、manifest/data | 0.5 | roundtrip/错误口令/篡改/截断测试 |
-| M7-02 | `WebDavClient`、5 步测试连接、XML 解析 | 0.5 | 207/401/403/507/超时；MOVE 405 回退 |
-| M7-03 | S-12 配置/备份/恢复、自动 Worker | 0.5 | Nextcloud/坚果云实测；干净安装恢复 |
+| M7-01 | `BackupCrypto`、CLB1 容器、manifest/data | 0.5 | ✅ 12 个备份单测通过（roundtrip/错口令/篡改/截断/schema 4/body_measurement） |
+| M7-02 | `WebDavClient`、5 步测试连接、XML 解析 | 0.5 | ✅ 5 步探测、401/507/超时映射、MOVE 405 回退、XML 测试通过 |
+| M7-03 | S-12 配置/同步/自动 Worker | 0.5 | ✅ 简化同步：固定 MealLensSync、打开自动合并、每日 Wi-Fi Worker；用户真机验收通过 |
 
 ### M8 · 设置与打磨（1.5）
 

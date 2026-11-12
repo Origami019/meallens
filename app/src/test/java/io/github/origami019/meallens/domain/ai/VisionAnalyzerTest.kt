@@ -117,6 +117,8 @@ class VisionAnalyzerTest {
         override suspend fun get(): UserProfileEntity? = profile
 
         override suspend fun upsert(profile: UserProfileEntity) = Unit
+
+        override suspend fun clearAll() = Unit
     }
 
     private class FakeMetaDao : AppMetaDao {

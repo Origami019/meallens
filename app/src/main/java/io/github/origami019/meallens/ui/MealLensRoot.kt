@@ -34,6 +34,7 @@ import io.github.origami019.meallens.domain.settings.WeightUnit
 import io.github.origami019.meallens.ui.feature.disclaimer.DisclaimerRoute
 import io.github.origami019.meallens.ui.feature.history.HistoryRoute
 import io.github.origami019.meallens.ui.feature.manual.ManualEntryRoute
+import io.github.origami019.meallens.ui.feature.backup.BackupRoute
 import io.github.origami019.meallens.ui.feature.camera.CameraRoute
 import io.github.origami019.meallens.ui.feature.onboarding.OnboardingRoute
 import io.github.origami019.meallens.ui.feature.plan.PlanRoute
@@ -49,6 +50,7 @@ private const val MODEL_SETTINGS_ROUTE = "model_settings"
 private const val ONBOARDING_ROUTE = "onboarding"
 private const val MANUAL_ENTRY_ROUTE = "manual_entry"
 private const val TREND_ROUTE = "trend"
+private const val BACKUP_ROUTE = "backup"
 private const val MANUAL_ENTRY_ID_ARG = "entryId"
 private const val MANUAL_ENTRY_PATTERN = "$MANUAL_ENTRY_ROUTE?$MANUAL_ENTRY_ID_ARG={$MANUAL_ENTRY_ID_ARG}"
 
@@ -208,6 +210,7 @@ private fun MealLensNavHost(
                 onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
                 onOpenCamera = { navController.navigate(CAMERA_ROUTE) },
                 onOpenModelSettings = { navController.navigate(MODEL_SETTINGS_ROUTE) },
+                onOpenBackup = { navController.navigate(BACKUP_ROUTE) },
                 onSelectWeightUnit = onSelectWeightUnit,
             )
         }
@@ -217,6 +220,9 @@ private fun MealLensNavHost(
 
         composable(MODEL_SETTINGS_ROUTE) {
             ModelSettingsRoute(onBack = { navController.popBackStack() })
+        }
+        composable(BACKUP_ROUTE) {
+            BackupRoute(onBack = { navController.popBackStack() })
         }
         composable(CAMERA_ROUTE) {
             CameraRoute(

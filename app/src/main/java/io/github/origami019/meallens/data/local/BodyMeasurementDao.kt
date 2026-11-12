@@ -15,4 +15,10 @@ interface BodyMeasurementDao {
 
     @Query("SELECT * FROM body_measurement ORDER BY date, id")
     fun observeAll(): Flow<List<BodyMeasurementEntity>>
+
+    @Query("SELECT * FROM body_measurement ORDER BY date, id")
+    suspend fun getAll(): List<BodyMeasurementEntity>
+
+    @Query("DELETE FROM body_measurement")
+    suspend fun clearAll()
 }

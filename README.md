@@ -2,7 +2,7 @@
 
 减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
 
-## 当前进度：M4/M5 完成，M6 完成（周复盘已验收）
+## 当前进度：M4/M5/M6 完成，M7 简化同步完成（用户真机验收通过）
 
 已完成：
 
@@ -38,9 +38,12 @@
 - M6-03a 趋势页：今日页新增“一周体重”条形卡，点卡进入详情；详情支持 7/30/90 天切换、体重折线、每日热量柱状 + 目标线、平均摄入/蛋白达标摘要、空态；3 个趋势模型单测；真机/模拟器验收通过；M6-04 周复盘已完成
 - M6-02a 历史日历：记录页月历（周一开始）、切月/回到今天、餐食/体重圆点标记、今天高亮、未来日期禁用、点日期查看当天记录；3 个日历单测；真机验收通过；热力颜色/统计未做
 - M6-04 周复盘：近 7 天/上周均重、体重与餐食记录天数、完整度；数据不足/记录不足/掉太快/首次平台观察/连续平台五类；调整目标前确认，写 calorie_adjustment_kcal，明天生效；真机数据不足与平台期调整均验证
+- M7-01 备份容器：CLB1 头部、PBKDF2-HMAC-SHA256 210k、AES-256-GCM；ZIP 内 manifest/data JSON（schema 4、含 body_measurement）；dataSha256 校验；错误口令/篡改/截断测试
+- M7-02 WebDAV 客户端：5 步测试连接（PROPFIND/MKCOL/PUT/GET/DELETE）、Basic Auth、HTTPS/路径校验、XML multistatus 解析、401/403/404/507/超时映射、MOVE 405 回退直传
+- M7-03 S-12：WebDAV 配置、应用密码 Keystore 加密；固定 `MealLensSync/state.clb` 单快照；无独立备份口令（密钥由 WebDAV 应用密码派生）；打开 App 自动保守合并，WorkManager 每日 Wi-Fi 兜底；照片可选。真实坚果云已验证 5 步连接与自动同步/MERGED
 - GitHub Actions：CI 绿（JDK 25 + lint + 单测 + assembleDebug）
 
-测试：129 个本地单测 + 5 个仪器测试（3 个 Keystore/DataStore + 2 个图片处理；真机通过）。
+测试：156 个本地单测 + 5 个仪器测试（3 个 Keystore/DataStore + 2 个图片处理；真机通过）。
 
 后续：
 

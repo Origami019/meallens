@@ -174,6 +174,8 @@ class PlanGeneratorTest {
         override suspend fun get(): UserProfileEntity? = profile
 
         override suspend fun upsert(profile: UserProfileEntity) = Unit
+
+        override suspend fun clearAll() = Unit
     }
 
     private class FakeTargetDao(private val target: DailyTargetEntity) : DailyTargetDao {
@@ -184,7 +186,11 @@ class PlanGeneratorTest {
         override suspend fun getRange(from: String, to: String): List<DailyTargetEntity> =
             listOf(target)
 
+        override suspend fun getAll(): List<DailyTargetEntity> = listOf(target)
+
         override suspend fun upsert(target: DailyTargetEntity) = Unit
+
+        override suspend fun clearAll() = Unit
     }
 
     private class FakeMealEntryDao : MealEntryDao {
@@ -198,6 +204,8 @@ class PlanGeneratorTest {
 
         override suspend fun recent(limit: Int): List<MealEntryEntity> = emptyList()
 
+        override suspend fun getAll(): List<MealEntryEntity> = emptyList()
+
         override suspend fun upsert(entry: MealEntryEntity) = Unit
 
         override suspend fun softDelete(id: String, at: Long) = Unit
@@ -205,6 +213,8 @@ class PlanGeneratorTest {
         override suspend fun restore(id: String, at: Long) = Unit
 
         override suspend fun purgeDeletedBefore(before: Long) = Unit
+
+        override suspend fun clearAll() = Unit
     }
 
     private fun validPlan(): JSONObject {

@@ -17,6 +17,9 @@ interface UserProfileDao {
 
     @Upsert
     suspend fun upsert(profile: UserProfileEntity)
+
+    @Query("DELETE FROM user_profile")
+    suspend fun clearAll()
 }
 
 @Dao
@@ -26,6 +29,9 @@ interface WeightLogDao {
 
     @Query("SELECT * FROM weight_log ORDER BY date DESC LIMIT 1")
     suspend fun latest(): WeightLogEntity?
+
+    @Query("SELECT * FROM weight_log ORDER BY date, id")
+    suspend fun getAll(): List<WeightLogEntity>
 
     @Query("SELECT * FROM weight_log WHERE date = :date LIMIT 1")
     suspend fun getByDate(date: String): WeightLogEntity?
@@ -38,6 +44,9 @@ interface WeightLogDao {
 
     @Query("DELETE FROM weight_log WHERE date = :date")
     suspend fun deleteByDate(date: String)
+
+    @Query("DELETE FROM weight_log")
+    suspend fun clearAll()
 }
 
 @Dao
@@ -51,8 +60,14 @@ interface DailyTargetDao {
     @Query("SELECT * FROM daily_target WHERE date BETWEEN :from AND :to ORDER BY date")
     suspend fun getRange(from: String, to: String): List<DailyTargetEntity>
 
+    @Query("SELECT * FROM daily_target ORDER BY date")
+    suspend fun getAll(): List<DailyTargetEntity>
+
     @Upsert
     suspend fun upsert(target: DailyTargetEntity)
+
+    @Query("DELETE FROM daily_target")
+    suspend fun clearAll()
 }
 
 @Dao
@@ -78,6 +93,9 @@ interface MealEntryDao {
     @Query("SELECT * FROM meal_entry WHERE deletedAt IS NULL ORDER BY eatenAt DESC LIMIT :limit")
     suspend fun recent(limit: Int): List<MealEntryEntity>
 
+    @Query("SELECT * FROM meal_entry ORDER BY localDate, eatenAt")
+    suspend fun getAll(): List<MealEntryEntity>
+
     @Upsert
     suspend fun upsert(entry: MealEntryEntity)
 
@@ -89,6 +107,9 @@ interface MealEntryDao {
 
     @Query("DELETE FROM meal_entry WHERE deletedAt IS NOT NULL AND deletedAt < :before")
     suspend fun purgeDeletedBefore(before: Long)
+
+    @Query("DELETE FROM meal_entry")
+    suspend fun clearAll()
 }
 
 @Dao
@@ -96,11 +117,17 @@ interface FoodItemDao {
     @Query("SELECT * FROM food_item WHERE entryId = :entryId ORDER BY sortOrder, id")
     fun observeByEntry(entryId: String): Flow<List<FoodItemEntity>>
 
+    @Query("SELECT * FROM food_item ORDER BY entryId, sortOrder, id")
+    suspend fun getAll(): List<FoodItemEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<FoodItemEntity>)
 
     @Query("DELETE FROM food_item WHERE entryId = :entryId")
     suspend fun deleteByEntry(entryId: String)
+
+    @Query("DELETE FROM food_item")
+    suspend fun clearAll()
 }
 
 @Dao
@@ -110,6 +137,9 @@ interface MealPlanDao {
 
     @Query("SELECT * FROM meal_plan WHERE date = :date ORDER BY mealType, optionIndex")
     suspend fun getByDate(date: String): List<MealPlanEntity>
+
+    @Query("SELECT * FROM meal_plan ORDER BY date, mealType, optionIndex")
+    suspend fun getAll(): List<MealPlanEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(plans: List<MealPlanEntity>)
@@ -125,6 +155,9 @@ interface MealPlanDao {
 
     @Query("DELETE FROM meal_plan WHERE date = :date")
     suspend fun deleteByDate(date: String)
+
+    @Query("DELETE FROM meal_plan")
+    suspend fun clearAll()
 }
 
 @Dao
@@ -135,8 +168,14 @@ interface DishCacheDao {
     @Query("SELECT * FROM dish_cache WHERE normalizedName = :name")
     suspend fun get(name: String): DishCacheEntity?
 
+    @Query("SELECT * FROM dish_cache ORDER BY normalizedName")
+    suspend fun getAll(): List<DishCacheEntity>
+
     @Upsert
     suspend fun upsert(dish: DishCacheEntity)
+
+    @Query("DELETE FROM dish_cache")
+    suspend fun clearAll()
 }
 
 data class AiUsageSummary(

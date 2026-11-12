@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -161,6 +162,7 @@ fun ProfileScreen(
     onOpenOnboarding: () -> Unit,
     onOpenCamera: () -> Unit,
     onOpenModelSettings: () -> Unit,
+    onOpenBackup: () -> Unit,
     onSelectWeightUnit: (WeightUnit) -> Unit,
 ) {
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
@@ -264,6 +266,31 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.size(8.dp))
                         Text(stringResource(R.string.settings_ai_open))
+                    }
+                }
+            }
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "同步与备份",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "WebDAV 加密同步，自动合并；照片可选，无需额外口令。",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = onOpenBackup) {
+                        Icon(
+                            imageVector = Icons.Outlined.Settings,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text("配置同步")
                     }
                 }
             }
