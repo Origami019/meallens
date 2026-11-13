@@ -17,6 +17,7 @@ import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.activity.compose.BackHandler
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -123,6 +125,21 @@ fun CameraRoute(
     val image = state.image
     val draft = state.draft
     val snackbarHostState = remember { SnackbarHostState() }
+    var showDiscardConfirm by remember { mutableStateOf(false) }
+
+    fun discardAnalysis() {
+        showDiscardConfirm = false
+        viewModel.clearAnalysis()
+    }
+
+    BackHandler(enabled = draft != null) {
+        if (state.savedEntryId != null) {
+            viewModel.clear()
+            onDone()
+        } else {
+            showDiscardConfirm = true
+        }
+    }
 
     LaunchedEffect(state.saveMessage) {
         val message = state.saveMessage ?: return@LaunchedEffect
@@ -157,7 +174,7 @@ fun CameraRoute(
                         viewModel.clear()
                         onDone()
                     } else {
-                        viewModel.clearAnalysis()
+                        showDiscardConfirm = true
                     }
                 },
                 onRetake = { viewModel.clear() },
@@ -192,6 +209,24 @@ fun CameraRoute(
                     onDismissError = { viewModel.clear() },
                 )
             }
+        }
+
+        if (showDiscardConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDiscardConfirm = false },
+                title = { Text("放弃这餐？") },
+                text = { Text("已识别的菜名、份量和修改都不会保存。") },
+                confirmButton = {
+                    TextButton(onClick = ::discardAnalysis) {
+                        Text("放弃")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDiscardConfirm = false }) {
+                        Text("继续编辑")
+                    }
+                },
+            )
         }
 
         SnackbarHost(

@@ -2,6 +2,7 @@ package io.github.origami019.meallens.ui.screens
 
 import android.os.Build
 import androidx.annotation.StringRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Key
@@ -39,7 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.origami019.meallens.BuildConfig
 import io.github.origami019.meallens.R
+import io.github.origami019.meallens.ui.feature.reminder.ReminderSection
 import io.github.origami019.meallens.domain.settings.WeightUnit
 import io.github.origami019.meallens.ui.settings.LocalWeightUnit
 
@@ -160,10 +164,10 @@ fun ProfileScreen(
     onToggleDarkTheme: () -> Unit,
     onToggleDynamicColor: () -> Unit,
     onOpenOnboarding: () -> Unit,
-    onOpenCamera: () -> Unit,
     onOpenModelSettings: () -> Unit,
     onOpenBackup: () -> Unit,
     onSelectWeightUnit: (WeightUnit) -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     val dynamicSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val weightUnit = LocalWeightUnit.current
@@ -184,6 +188,21 @@ fun ProfileScreen(
                 text = stringResource(R.string.title_profile),
                 style = MaterialTheme.typography.headlineMedium,
             )
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_profile_group),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    NavRow(
+                        title = stringResource(R.string.settings_profile_edit),
+                        subtitle = stringResource(R.string.settings_profile_edit_desc),
+                        onClick = onOpenOnboarding,
+                    )
+                }
+            }
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column {
@@ -295,28 +314,58 @@ fun ProfileScreen(
                 }
             }
 
+            ReminderSection()
+
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = stringResource(R.string.settings_dev),
+                        text = stringResource(R.string.settings_about_group),
                         style = MaterialTheme.typography.titleMedium,
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "轻刻 MealLens v${BuildConfig.VERSION_NAME} · 构建 ${BuildConfig.VERSION_CODE}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = onOpenOnboarding) {
-                        Text(stringResource(R.string.settings_open_onboarding))
-                    }
-                    TextButton(onClick = onOpenCamera) {
-                        Text(stringResource(R.string.settings_open_camera))
-                    }
+                    NavRow(
+                        title = stringResource(R.string.settings_about_open),
+                        subtitle = stringResource(R.string.settings_about_desc),
+                        onClick = onOpenAbout,
+                    )
                 }
             }
+        }
+    }
+}
 
+@Composable
+private fun NavRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                text = stringResource(R.string.settings_version),
+                text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

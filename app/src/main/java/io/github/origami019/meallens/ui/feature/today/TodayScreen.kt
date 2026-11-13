@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +99,7 @@ private fun TodayScreen(
     onDismissReviewMessage: () -> Unit,
 ) {
     val weightUnit = LocalWeightUnit.current
+    val isCompactWidth = LocalConfiguration.current.screenWidthDp < 360
     var pendingDelete by remember { mutableStateOf<MealEntryEntity?>(null) }
     var showWeightDialog by remember { mutableStateOf(false) }
 
@@ -114,10 +116,18 @@ private fun TodayScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Text(
-                    text = "今天 · ${formatDate(state.date)}",
-                    style = MaterialTheme.typography.headlineMedium,
-                )
+                Column {
+                    Text(
+                        text = "今天 · ${formatDate(state.date)}",
+                        style = MaterialTheme.typography.headlineMedium,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = formatWeekday(state.date),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
 
             item {
@@ -162,7 +172,9 @@ private fun TodayScreen(
             item {
                 Button(
                     onClick = onAddMeal,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (isCompactWidth) Modifier.padding(end = 72.dp) else Modifier),
                 ) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Text(
@@ -758,7 +770,10 @@ private fun mealLabel(type: MealType): String = stringResource(
 )
 
 private fun formatDate(date: String): String =
-    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA))
+    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("M月d日", Locale.CHINA))
+
+private fun formatWeekday(date: String): String =
+    LocalDate.parse(date).format(DateTimeFormatter.ofPattern("EEEE", Locale.CHINA))
 
 private fun formatTime(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis)

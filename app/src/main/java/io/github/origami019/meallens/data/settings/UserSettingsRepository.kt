@@ -45,4 +45,10 @@ class UserSettingsRepository @Inject constructor(
             preferences[weightUnitKey] = unit.name
         }
     }
+
+    suspend fun clear() {
+        context.settingsDataStore.edit { preferences ->
+            preferences.clear()
+        }
+    }
 }

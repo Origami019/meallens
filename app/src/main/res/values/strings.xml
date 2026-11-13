@@ -186,4 +186,31 @@
     <string name="title_onboarding">引导</string>
     <string name="subtitle_onboarding">六步引导将在 M3 接入；这里只验证占位路由。</string>
     <string name="action_back">返回</string>
+
+    <string name="settings_profile_group">档案</string>
+    <string name="settings_profile_edit">减脂档案</string>
+    <string name="settings_profile_edit_desc">修改性别、身高、体重、目标与节奏</string>
+    <string name="settings_about_group">关于与隐私</string>
+    <string name="settings_about_open">关于轻刻</string>
+    <string name="settings_about_desc">版本、隐私说明、开源许可与 GitHub</string>
+    <string name="about_title">关于轻刻</string>
+    <string name="about_tagline">本地优先的减脂记录工具</string>
+    <string name="about_version">版本 %1$s · 构建 %2$d</string>
+    <string name="about_github">GitHub 仓库</string>
+    <string name="about_privacy">隐私说明</string>
+    <string name="about_privacy_body">轻刻的数据默认只保存在本机：档案、体重、餐食记录、计划、照片和设置都在应用私有目录中。API Key 使用 Android Keystore 加密保存，不写入日志或备份。只有你主动使用 AI 识别时，照片才会发送给你配置的模型服务商；只有你主动开启同步时，加密快照才会发送到你配置的 WebDAV 服务器。没有账号系统，没有广告或分析 SDK。</string>
+    <string name="about_licenses">开源许可</string>
+    <string name="about_licenses_body">轻刻使用了 Kotlin、Jetpack Compose、Hilt、Room、OkHttp、CameraX、WorkManager 与 DataStore 等开源项目，它们主要采用 Apache License 2.0。</string>
+    <string name="about_license_open">查看 Apache License 2.0</string>
+    <string name="about_medical">非医疗声明</string>
+    <string name="about_medical_body">轻刻不是医疗器械，不提供诊断、治疗或营养处方。热量、营养与趋势均为估算值，不能替代医生或注册营养师的评估。</string>
+    <string name="about_clear">清空所有本机数据</string>
+    <string name="about_clear_desc">删除档案、记录、计划、体重、照片、API Key 与同步配置；不会删除 WebDAV 云端文件。</string>
+    <string name="about_clear_confirm_title">清空所有本机数据？</string>
+    <string name="about_clear_confirm_body">此操作不可撤销。清空前建议先完成一次同步；WebDAV 云端的快照不会被删除。</string>
+    <string name="about_clear_action">清空</string>
+    <string name="about_cleared">已清空本机数据</string>
+    <string name="about_clear_failed">清空失败：%1$s</string>
+    <string name="about_back">返回</string>
+    <string name="startup_loading">正在准备轻刻…</string>
 </resources>

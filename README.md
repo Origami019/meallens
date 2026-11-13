@@ -2,7 +2,7 @@
 
 减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
 
-## 当前进度：M4/M5/M6 完成，M7 简化同步完成（用户真机验收通过）
+## 当前进度：M1–M7 完成，M8-01 设置/关于、M8-03 三餐提醒、M8-04 打磨完成
 
 已完成：
 
@@ -18,7 +18,7 @@
 - 历史页：月历切换/选日、餐食/体重标记、今天高亮、当日汇总、详情底部弹层、编辑入口、删除撤销
 - 7 步引导：免责声明、生理性别、身高体重、围度/体脂（选填）、目标、活动量、饮食方式
 - 饮食方式：外食/自己做，条件显示备餐时间与厨艺
-- 免责声明：首次进入引导前展示，同意后写入版本；用户协议/隐私政策暂缓
+- 免责声明：首次启动自动展示；同意后写入版本，再按档案状态进入引导或今日页；用户协议/隐私政策暂缓
 - Room 1→4 迁移仪器测试：真机通过（1 test / 0 failures）
 - M3 公式引擎：Mifflin-St Jeor / Katch-McArdle、TDEE、赤字、宏量、三餐分配、阻断/警告枚举；20 个黄金算例通过
 - M4-01 模型配置：固定 Qwen / DeepSeek 两家 Provider；每家可在设置页填写模型 ID（默认 Qwen `qwen3-omni-flash`、DeepSeek `deepseek-flash`），先校验再保存；DeepSeek 请求固定合并 `thinking: disabled`
@@ -40,15 +40,20 @@
 - M6-04 周复盘：近 7 天/上周均重、体重与餐食记录天数、完整度；数据不足/记录不足/掉太快/首次平台观察/连续平台五类；调整目标前确认，写 calorie_adjustment_kcal，明天生效；真机数据不足与平台期调整均验证
 - M7-01 备份容器：CLB1 头部、PBKDF2-HMAC-SHA256 210k、AES-256-GCM；ZIP 内 manifest/data JSON（schema 4、含 body_measurement）；dataSha256 校验；错误口令/篡改/截断测试
 - M7-02 WebDAV 客户端：5 步测试连接（PROPFIND/MKCOL/PUT/GET/DELETE）、Basic Auth、HTTPS/路径校验、XML multistatus 解析、401/403/404/507/超时映射、MOVE 405 回退直传
+- M8-01 设置与关于：档案/外观/单位/AI/同步/关于分组；移除开发占位；关于页含版本、GitHub、隐私说明、开源许可、非医疗声明和清空本机数据（二次确认）
+- M8-02 CSV：用户判断不需要，已取消
+- M8-03 三餐提醒：早/午/晚三条本地通知，独立开关与时间；AlarmManager 5–10 分钟窗口；通知权限申请/拒绝态；重启/时区/应用更新后自动恢复排期；点击通知打开 App
+- M8-04 打磨：首启免责声明 Gate、320dp 今日页日期头两行与 FAB 避让、200% 字体关键页检查、S-06 识别结果返回放弃确认；TalkBack/五状态/48dp 基础核查
 - M7-03 S-12：WebDAV 配置、应用密码 Keystore 加密；固定 `MealLensSync/state.clb` 单快照；无独立备份口令（密钥由 WebDAV 应用密码派生）；打开 App 自动保守合并，WorkManager 每日 Wi-Fi 兜底；照片可选。真实坚果云已验证 5 步连接与自动同步/MERGED
 - GitHub Actions：CI 绿（JDK 25 + lint + 单测 + assembleDebug）
 
-测试：156 个本地单测 + 5 个仪器测试（3 个 Keystore/DataStore + 2 个图片处理；真机通过）。
+测试：158 个本地单测 + 5 个仪器测试（3 个 Keystore/DataStore + 2 个图片处理；真机通过）。
 
 后续：
 
 - M6 趋势与复盘
 - M7 数据与设置
+- M8-01 设置与关于：设置分组整理，移除开发占位；关于页包含版本、GitHub、隐私说明、开源许可、非医疗声明与清空本机数据（二次确认）
 
 ## 环境
 

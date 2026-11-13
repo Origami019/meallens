@@ -31,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.origami019.meallens.R
 import io.github.origami019.meallens.domain.settings.WeightUnit
+import io.github.origami019.meallens.ui.feature.about.AboutRoute
 import io.github.origami019.meallens.ui.feature.disclaimer.DisclaimerRoute
 import io.github.origami019.meallens.ui.feature.history.HistoryRoute
 import io.github.origami019.meallens.ui.feature.manual.ManualEntryRoute
@@ -39,11 +40,13 @@ import io.github.origami019.meallens.ui.feature.camera.CameraRoute
 import io.github.origami019.meallens.ui.feature.onboarding.OnboardingRoute
 import io.github.origami019.meallens.ui.feature.plan.PlanRoute
 import io.github.origami019.meallens.ui.feature.settings.ModelSettingsRoute
+import io.github.origami019.meallens.ui.feature.startup.StartupRoute
 import io.github.origami019.meallens.ui.feature.today.TodayRoute
 import io.github.origami019.meallens.ui.navigation.TopLevelDestination
 import io.github.origami019.meallens.ui.feature.trend.TrendRoute
 import io.github.origami019.meallens.ui.screens.ProfileScreen
 
+private const val STARTUP_ROUTE = "startup"
 private const val CAMERA_ROUTE = "camera"
 private const val DISCLAIMER_ROUTE = "disclaimer"
 private const val MODEL_SETTINGS_ROUTE = "model_settings"
@@ -51,6 +54,7 @@ private const val ONBOARDING_ROUTE = "onboarding"
 private const val MANUAL_ENTRY_ROUTE = "manual_entry"
 private const val TREND_ROUTE = "trend"
 private const val BACKUP_ROUTE = "backup"
+private const val ABOUT_ROUTE = "about"
 private const val MANUAL_ENTRY_ID_ARG = "entryId"
 private const val MANUAL_ENTRY_PATTERN = "$MANUAL_ENTRY_ROUTE?$MANUAL_ENTRY_ID_ARG={$MANUAL_ENTRY_ID_ARG}"
 
@@ -176,9 +180,23 @@ private fun MealLensNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = TopLevelDestination.TODAY.route,
+        startDestination = STARTUP_ROUTE,
         modifier = modifier,
     ) {
+        composable(STARTUP_ROUTE) {
+            StartupRoute(
+                onReady = {
+                    navController.navigate(TopLevelDestination.TODAY.route) {
+                        popUpTo(STARTUP_ROUTE) { inclusive = true }
+                    }
+                },
+                onNeedsOnboarding = {
+                    navController.navigate(ONBOARDING_ROUTE) {
+                        popUpTo(STARTUP_ROUTE) { inclusive = true }
+                    }
+                },
+            )
+        }
         composable(TopLevelDestination.TODAY.route) {
             TodayRoute(
                 onAddMeal = { navController.navigate(MANUAL_ENTRY_ROUTE) },
@@ -208,10 +226,10 @@ private fun MealLensNavHost(
                 onToggleDarkTheme = onToggleDarkTheme,
                 onToggleDynamicColor = onToggleDynamicColor,
                 onOpenOnboarding = { navController.navigate(DISCLAIMER_ROUTE) },
-                onOpenCamera = { navController.navigate(CAMERA_ROUTE) },
                 onOpenModelSettings = { navController.navigate(MODEL_SETTINGS_ROUTE) },
                 onOpenBackup = { navController.navigate(BACKUP_ROUTE) },
                 onSelectWeightUnit = onSelectWeightUnit,
+                onOpenAbout = { navController.navigate(ABOUT_ROUTE) },
             )
         }
         composable(TREND_ROUTE) {
@@ -223,6 +241,9 @@ private fun MealLensNavHost(
         }
         composable(BACKUP_ROUTE) {
             BackupRoute(onBack = { navController.popBackStack() })
+        }
+        composable(ABOUT_ROUTE) {
+            AboutRoute(onBack = { navController.popBackStack() })
         }
         composable(CAMERA_ROUTE) {
             CameraRoute(
@@ -244,10 +265,15 @@ private fun MealLensNavHost(
             OnboardingRoute(
                 onBack = { navController.popBackStack() },
                 onDone = {
-                    navController.popBackStack(
-                        route = TopLevelDestination.TODAY.route,
-                        inclusive = false,
-                    )
+                    if (!navController.popBackStack(
+                            route = TopLevelDestination.TODAY.route,
+                            inclusive = false,
+                        )
+                    ) {
+                        navController.navigate(TopLevelDestination.TODAY.route) {
+                            popUpTo(0)
+                        }
+                    }
                 },
             )
         }
