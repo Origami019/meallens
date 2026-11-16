@@ -15,11 +15,13 @@
 | 层 | 范围 | 工具 | 运行时机 |
 |---|---|---|---|
 | 单元 | 公式、解析、校验、加密、日期、费用 | JUnit4 + Turbine | 每次提交 / CI |
-| 集成 | Room DAO/迁移、DataStore、WorkManager | Robolectric + in-memory DB | 每次提交 / CI |
+| 集成 | Room DAO/迁移、DataStore、WorkManager | AndroidJUnit4 + in-memory DB / 真机 | CI（暂无模拟器）/ 本地 |
 | 网络 | OpenAI 兼容、WebDAV | MockWebServer + Fake | 每次提交 / CI |
 | UI | 引导、模型、三餐、结果、删除 | Compose UI Test | CI（模拟器）/ 本地 |
 | 手动 | 相机、真机、权限、弱网、字体 | 真机 | 里程碑 / 发布前 |
 | AI 回归 | 20 图 + 10 次三餐 + 5 次复盘 | 脚本/人工 | prompt 变更 / 发布前 |
+
+当前基线（2026-11-16）：167 个本地单测（0 失败）、10 个仪器测试（0 失败）；JaCoCo 核心域指令覆盖 8500/9814 = 86.6%（102 类），CI 执行 `jacocoCoreCoverageVerification` 并上传报告。
 
 ## 3. 单元测试矩阵
 
@@ -289,7 +291,7 @@
 
 - [ ] P0 的 F-01…F-14 全部实现，且 01 的验收条件逐条通过。
 - [ ] 05 的 N-01…N-20 单测全绿；04 的校验规则有对应测试。
-- [ ] CI 绿（lint + 单测 + assemble）；Release tag 产出签名 APK + sha256。
+- [ ] CI 绿（lint + 单测 + JaCoCo 验证 + assemble）；Release tag 产出签名 APK + sha256。
 - [ ] AI 回归达 §6 指标；失败有离线/手动兜底。
 - [ ] WebDAV 在 Nextcloud 与坚果云至少各成功一次完整恢复。
 - [ ] 安全清单 §9、无障碍清单 §10 全部通过。

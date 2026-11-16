@@ -2,7 +2,7 @@
 
 减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
 
-## 当前进度：M1–M7 完成，M8-01 设置/关于、M8-03 三餐提醒、M8-04 打磨完成
+## 当前进度：M1–M8 完成，M9-01 测试与覆盖率完成
 
 已完成：
 
@@ -45,15 +45,14 @@
 - M8-03 三餐提醒：早/午/晚三条本地通知，独立开关与时间；AlarmManager 5–10 分钟窗口；通知权限申请/拒绝态；重启/时区/应用更新后自动恢复排期；点击通知打开 App
 - M8-04 打磨：首启免责声明 Gate、320dp 今日页日期头两行与 FAB 避让、200% 字体关键页检查、S-06 识别结果返回放弃确认；TalkBack/五状态/48dp 基础核查
 - M7-03 S-12：WebDAV 配置、应用密码 Keystore 加密；固定 `MealLensSync/state.clb` 单快照；无独立备份口令（密钥由 WebDAV 应用密码派生）；打开 App 自动保守合并，WorkManager 每日 Wi-Fi 兜底；照片可选。真实坚果云已验证 5 步连接与自动同步/MERGED
-- GitHub Actions：CI 绿（JDK 25 + lint + 单测 + assembleDebug）
+- M9-01 测试与覆盖率：167 本地单测 + 10 仪器测试（Room 软删除/计划采纳/体重、迁移、Keystore、图片）；JaCoCo 核心域 8500/9814 = 86.6%；CI 执行覆盖率验证并上传报告
+- GitHub Actions：CI 绿（JDK 25 + lint + 单测 + JaCoCo 验证 + assembleDebug）
 
-测试：158 个本地单测 + 5 个仪器测试（3 个 Keystore/DataStore + 2 个图片处理；真机通过）。
+测试：167 个本地单测 + 10 个仪器测试（Room 集成 3、迁移 1、Keystore/DataStore 3、图片处理 2、示例 1）。
 
 后续：
 
-- M6 趋势与复盘
-- M7 数据与设置
-- M8-01 设置与关于：设置分组整理，移除开发占位；关于页包含版本、GitHub、隐私说明、开源许可、非医疗声明与清空本机数据（二次确认）
+- M9-02 Compose UI/TalkBack，M9-03 AI 回归，M9-04 签名 Release，M9-05 真机矩阵
 
 ## 环境
 
