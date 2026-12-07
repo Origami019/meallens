@@ -2,7 +2,9 @@
 
 减脂期的拍照记热量 + 每日三餐规划 App。本目录是 Android 工程；产品/技术文档在 `docs/`。
 
-## 当前进度：M1–M8 完成，M9-01–M9-03 完成
+## 当前进度：M1–M9-04 完成，M9-05 真机矩阵待做
+
+[下载 v0.1.0 Release](https://github.com/Origami019/meallens/releases/tag/v0.1.0) · [Release 签名说明](docs/10-release-signing.md)
 
 已完成：
 
@@ -48,13 +50,14 @@
 - M9-01 测试与覆盖率：167 本地单测 + 10 仪器测试（Room 软删除/计划采纳/体重、迁移、Keystore、图片）；JaCoCo 核心域 8500/9814 = 86.6%；CI 执行覆盖率验证并上传报告
 - M9-02 Compose UI：新增 4 个 UI 测试（换一换、模型切换、拍照确认/结果保存）；仪器测试共 14 个；只做可点击控件的无障碍标签自动检查
 - M9-03 AI 回归：20 张图视觉（Qwen/DeepSeek 均 20/20）、Qwen 计划 20/20（p95 29.2s，首次 3000 / 解析失败 4000 重试）、DeepSeek 计划 10/10、周复盘 5/5；live 过敏档案未配置，由单测覆盖
-- GitHub Actions：CI 绿（JDK 25 + lint + 单测 + JaCoCo 验证 + assembleDebug）
+- M9-04 签名 Release：独立 release keystore + GitHub Actions tag workflow；`v0.1.0` 已发布签名 APK 与 `.sha256`，证书 SHA-256 `32e7e9…48639`；Release 版已真机安装
+- GitHub Actions：CI 绿（JDK 25 + lint + 单测 + JaCoCo 验证 + assembleDebug）；tag 触发 Release workflow
 
 测试：173 个本地单测 + 14 个仪器测试（Room 集成 3、迁移 1、Keystore/DataStore 3、图片处理 2、示例 1、Compose UI 4）。
 
 后续：
 
-- M9-02 已完成；M9-03 AI 回归已完成（20 图 / 20 次计划 / 5 次复盘；live 过敏档案未配置，单测覆盖）；M9-04 签名 Release、M9-05 真机矩阵待做
+- M9-01–M9-04 已完成；仅 M9-05 真机矩阵/升级/恢复/性能待做。M9 全部完成后统一处理仓库状态与收尾。
 
 ## 环境
 
