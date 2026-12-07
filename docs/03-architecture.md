@@ -392,9 +392,9 @@ enum class ModelCatalog(
         "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "qwen3-omni-flash",
         "https://bailian.console.aliyun.com/",
-        "{}",
+        """{"enable_thinking":false}""",
         800,
-        2000,
+        3000,
     ),
     DEEPSEEK(
         AiProvider.DEEPSEEK,

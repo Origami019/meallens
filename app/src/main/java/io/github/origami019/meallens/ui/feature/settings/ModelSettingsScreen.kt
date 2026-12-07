@@ -90,7 +90,7 @@ fun ModelSettingsRoute(
 }
 
 @Composable
-private fun ModelSettingsScreen(
+internal fun ModelSettingsScreen(
     state: ModelSettingsUiState,
     onBack: () -> Unit,
     onRetry: () -> Unit,

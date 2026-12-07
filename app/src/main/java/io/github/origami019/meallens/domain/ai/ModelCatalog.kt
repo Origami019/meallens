@@ -25,9 +25,9 @@ enum class ModelCatalog(
         baseUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1",
         defaultModelId = "qwen3-omni-flash",
         keyUrl = "https://bailian.console.aliyun.com/",
-        extraBodyJson = "{}",
+        extraBodyJson = """{"enable_thinking":false}""",
         visionMaxTokens = 800,
-        planMaxTokens = 2_000,
+        planMaxTokens = 3_000,
     ),
     DEEPSEEK(
         provider = AiProvider.DEEPSEEK,

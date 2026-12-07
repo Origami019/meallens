@@ -213,8 +213,8 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
 |---|---|
 | model | 当前模型 |
 | temperature | 0.4 |
-| max_tokens | Qwen 2000 / DeepSeek 4000 |
-| extra_body | 仅 DeepSeek：`{"thinking":{"type":"disabled"}}` |
+| max_tokens | Qwen 3000（首次）/ 4000（InvalidResponse 重试）/ DeepSeek 4000 |
+| extra_body | Qwen：`{"enable_thinking":false}`；DeepSeek：`{"thinking":{"type":"disabled"}}` |
 | 输入 | 每餐目标、蛋白、忌口、时间、厨艺、最近菜名 |
 | 输出 | 3 餐 × 2 方案 + daily_note |
 
@@ -479,7 +479,7 @@ DeepSeek 把 URL 换成 `https://api.deepseek.com/v1/chat/completions`、model �
 
 ### 14.3 三餐 JSON
 
-用 §7.3 的 user JSON + §7.2 system prompt；Qwen `max_tokens=2000`、DeepSeek `max_tokens=4000`，DeepSeek 另加 `thinking: {"type":"disabled"}`。检查：
+用 §7.3 的 user JSON + §7.2 system prompt；Qwen 首次 `max_tokens=3000`、`enable_thinking=false`，`InvalidResponse` 时升到 4000 重试；DeepSeek `max_tokens=4000`，另加 `thinking: {"type":"disabled"}`。检查：
 
 - 是否 3 餐、每餐 2 方案；
 - 单餐热量是否在 ±15%；

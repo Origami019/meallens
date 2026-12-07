@@ -62,9 +62,19 @@ class PlanGenerator @Inject constructor(
             planDate = date,
         )
 
-        val first = runAttempt(request, target, profile, recentDishes)
+        var first = runAttempt(request, target, profile, recentDishes)
         if (first is Attempt.Error) {
-            return first.toResult { offline(date, target, profile) }
+            if (first.error is AppError.InvalidResponse) {
+                first = runAttempt(
+                    request.copy(maxTokens = maxOf(request.maxTokens, 4_000)),
+                    target,
+                    profile,
+                    recentDishes,
+                )
+            }
+            if (first is Attempt.Error) {
+                return first.toResult { offline(date, target, profile) }
+            }
         }
         val firstOk = first as Attempt.Ok
         if (firstOk.parsed is PlanParseResult.Success &&

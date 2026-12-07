@@ -13,7 +13,7 @@ class ModelCatalogTest {
         assertEquals(AiProvider.QWEN, qwen.provider)
         assertEquals("https://dashscope.aliyuncs.com/compatible-mode/v1", qwen.baseUrl)
         assertEquals("qwen3-omni-flash", qwen.defaultModelId)
-        assertEquals("{}", qwen.extraBodyJson)
+        assertEquals("""{"enable_thinking":false}""", qwen.extraBodyJson)
     }
 
     @Test
@@ -29,7 +29,7 @@ class ModelCatalogTest {
     @Test
     fun tokenBudgetsMatchTheIntegrationSpec() {
         assertEquals(800, ModelCatalog.QWEN.visionMaxTokens)
-        assertEquals(2_000, ModelCatalog.QWEN.planMaxTokens)
+        assertEquals(3_000, ModelCatalog.QWEN.planMaxTokens)
         assertEquals(800, ModelCatalog.DEEPSEEK.visionMaxTokens)
         assertEquals(4_000, ModelCatalog.DEEPSEEK.planMaxTokens)
     }

@@ -19,6 +19,7 @@ import io.github.origami019.meallens.data.repository.AiSettingsRepository
 import io.github.origami019.meallens.domain.ai.AiClient
 import io.github.origami019.meallens.domain.ai.AiCompletion
 import io.github.origami019.meallens.domain.ai.AiRequest
+import io.github.origami019.meallens.domain.ai.AppError
 import io.github.origami019.meallens.domain.secret.SecretStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -65,6 +66,21 @@ class PlanGeneratorTest {
         assertEquals(4, repair.messages.size)
         assertEquals("assistant", repair.messages[2].role)
         assertTrue(repair.messages[3].text!!.contains("没有通过程序校验"))
+    }
+
+    @Test
+    fun retriesInvalidResponseOnceThenSucceeds() = runBlocking {
+        val client = FakeAiClient(
+            responses = listOf(validPlan().toString()),
+            failures = listOf(AppError.InvalidResponse("模型输出被截断")),
+        )
+        val generator = generator(client)
+
+        val result = generator.generate("2026-11-01")
+
+        assertTrue(result is PlanGenerationResult.Success)
+        assertEquals(2, client.requests.size)
+        assertEquals(4_000, client.requests[1].maxTokens)
     }
 
     @Test
@@ -122,12 +138,17 @@ class PlanGeneratorTest {
         promptVersion = StarterPlanParser.VERSION,
     )
 
-    private class FakeAiClient(responses: List<String>) : AiClient {
+    private class FakeAiClient(
+        responses: List<String>,
+        failures: List<Throwable> = emptyList(),
+    ) : AiClient {
         private val responses = responses.toMutableList()
+        private val failures = failures.toMutableList()
         val requests = mutableListOf<AiRequest>()
 
         override suspend fun complete(request: AiRequest): AiCompletion {
             requests += request
+            if (failures.isNotEmpty()) throw failures.removeAt(0)
             val content = if (responses.isEmpty()) "" else responses.removeAt(0)
             return AiCompletion(
                 provider = request.provider,

@@ -175,7 +175,7 @@ fun PlanRoute(
 }
 
 @Composable
-private fun PlanScreen(
+internal fun PlanScreen(
     state: PlanUiState,
     onPreviousDay: () -> Unit,
     onNextDay: () -> Unit,

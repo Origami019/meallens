@@ -623,7 +623,7 @@ private fun PermissionPanel(
 }
 
 @Composable
-private fun CameraConfirmScreen(
+internal fun CameraConfirmScreen(
     image: ProcessedMealImage,
     mealType: MealType,
     isAnalyzing: Boolean,
@@ -830,7 +830,7 @@ private fun CameraConfirmScreen(
 }
 
 @Composable
-private fun VisionResultScreen(
+internal fun VisionResultScreen(
     draft: VisionDraft,
     isSaving: Boolean,
     saveError: String?,
