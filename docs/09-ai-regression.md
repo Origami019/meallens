@@ -3,7 +3,7 @@
 - 日期：2026-12-06
 - 设备：M2104K10AC（1080×2400），Debug App `0.1.0`
 - 模型：Qwen `qwen3.8-omni-flash`、DeepSeek `deepseek-flash`
-- Prompt：`vision-v1` / `plan-v1`
+- Prompt：`vision-v1` / `plan-v2.1` / `plan-meal-v1`
 - 数据：20 张图；`manifest.json` 为评估用标准份量，不是医疗建议；来源与许可见 `sources.json`
 - 方式：androidTest 直接调用 App 的 Hilt `VisionAnalyzer` / `PlanGenerator`；不打开相机、不读手机相册
 

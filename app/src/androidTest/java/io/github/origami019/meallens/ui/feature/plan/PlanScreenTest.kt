@@ -1,6 +1,7 @@
 package io.github.origami019.meallens.ui.feature.plan
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -68,6 +69,8 @@ class PlanScreenTest {
                     onSelectMeal = { selectedMeal = it },
                     onRefresh = {},
                     onSwap = { swapped = it },
+                    onPrevious = {},
+                    onNext = {},
                     onDetail = {},
                     onAdopt = { adoptedId = it.id },
                     onUndo = { _, _ -> },
@@ -79,6 +82,8 @@ class PlanScreenTest {
 
         compose.assertClickableNodesHaveLabels()
         compose.onNodeWithText("番茄鸡蛋饭").assertIsDisplayed()
+        compose.onNodeWithText("看上一个").assertIsNotEnabled()
+        compose.onNodeWithText("看下一个").assertIsNotEnabled()
         compose.onNodeWithText("换一换").performClick()
         assertEquals(MealType.BREAKFAST, swapped)
 

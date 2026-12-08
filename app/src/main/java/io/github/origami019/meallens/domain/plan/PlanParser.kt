@@ -43,6 +43,138 @@ object PlanParser {
         }
     }
 
+    /**
+     * Parses a single-meal response used by "换一换". The daily sum is not
+     * checked here because the other meals are already fixed; only the meal's
+     * allergens, duplicates, and ±15% calorie range matter.
+     */
+    fun parseMeal(
+        raw: String,
+        target: DailyTargetEntity,
+        profile: UserProfileEntity?,
+        mealType: MealType,
+        avoidDishes: List<String> = emptyList(),
+    ): PlanParseResult {
+        return try {
+            val root = JsonExtractor.extractObject(raw)
+            val mealJson = root.optJSONObject("meal") ?: root
+            val typeName = mealJson.optString("type").trim().lowercase()
+            if (typeName != mealType.apiName()) {
+                return invalid(
+                    PlanIssueCode.MEAL_TYPE,
+                    "meal.type 必须是 ${mealType.apiName()}",
+                )
+            }
+            val optionsArray = mealJson.optJSONArray("options")
+            if (optionsArray == null || optionsArray.length() != 2) {
+                return invalid(
+                    PlanIssueCode.OPTIONS_COUNT,
+                    "${mealType.label()}必须恰好有 2 个方案",
+                )
+            }
+            val issues = mutableListOf<PlanIssue>()
+            val options = mutableListOf<PlanOption>()
+            for (index in 0 until optionsArray.length()) {
+                val optionJson = optionsArray.optJSONObject(index)
+                if (optionJson == null) {
+                    issues += issue(
+                        PlanIssueCode.OPTIONS_COUNT,
+                        "${mealType.label()}第 ${index + 1} 个方案为空",
+                        mealType,
+                        index,
+                    )
+                    continue
+                }
+                parseOption(optionJson, mealType, index, issues)?.let(options::add)
+            }
+            if (issues.isNotEmpty()) return PlanParseResult.Invalid(issues.distinct())
+
+            val expected = PlanTargets.from(target).first { it.type == mealType }
+            val allergenTerms = allergenTerms(parseStrings(profile?.allergiesJson))
+            val dislikeTerms = parseStrings(profile?.dislikesJson)
+                .map(::normalize)
+                .filter { it.isNotEmpty() }
+            val avoidTerms = avoidDishes
+                .map(::normalize)
+                .filter { it.isNotEmpty() }
+                .toSet()
+            val warnings = mutableListOf<PlanWarning>()
+            val kept = mutableListOf<PlanOption>()
+            val seen = mutableSetOf<String>()
+            for (option in options) {
+                val foodText = normalize(
+                    buildString {
+                        append(option.title).append(' ')
+                        append(option.why).append(' ')
+                        option.ingredients.forEach { append(it.name).append(' ') }
+                    },
+                )
+                val title = normalize(option.title)
+                val blocked = when {
+                    allergenTerms.any { foodText.contains(it) } -> {
+                        warnings += PlanWarning.ALLERGY_FILTERED
+                        true
+                    }
+                    dislikeTerms.any { foodText.contains(it) } -> {
+                        warnings += PlanWarning.DISLIKE_FILTERED
+                        true
+                    }
+                    MEDICAL_TERMS.any { foodText.contains(normalize(it)) } -> {
+                        warnings += PlanWarning.MEDICAL_FILTERED
+                        true
+                    }
+                    title in avoidTerms || title in seen -> {
+                        warnings += PlanWarning.DUPLICATE_FILTERED
+                        true
+                    }
+                    else -> false
+                }
+                if (!blocked) {
+                    seen += title
+                    kept += option
+                }
+            }
+            if (kept.size != 2) {
+                return invalid(
+                    PlanIssueCode.OPTIONS_COUNT,
+                    "${mealType.label()}需要 2 个不重复且避开忌口的方案，请重新换一换",
+                )
+            }
+            val low = expected.kcal * 0.85 - 0.0001
+            val high = expected.kcal * 1.15 + 0.0001
+            kept.forEachIndexed { index, option ->
+                if (option.kcal < low || option.kcal > high) {
+                    issues += issue(
+                        PlanIssueCode.MEAL_KCAL_RANGE,
+                        "${mealType.label()}方案 ${index + 1} 热量 ${option.kcal} kcal 超出目标 ${expected.kcal} ±15%",
+                        mealType,
+                        index,
+                    )
+                }
+            }
+            if (issues.isNotEmpty()) return PlanParseResult.Invalid(issues.distinct())
+            PlanParseResult.Success(
+                PlanDay(
+                    date = target.date,
+                    meals = listOf(
+                        PlanMeal(
+                            type = mealType,
+                            options = kept,
+                            kcalTarget = expected.kcal,
+                            proteinTarget = expected.proteinG,
+                        ),
+                    ),
+                    dailyNote = "按点单建议选择，酱料分装。",
+                    warnings = warnings.distinct(),
+                ),
+            )
+        } catch (e: AppError) {
+            PlanParseResult.Invalid(
+                listOf(PlanIssue(PlanIssueCode.INVALID_JSON, e.displayMessage)),
+            )
+        }
+    }
+
     fun parse(
         root: JSONObject,
         target: DailyTargetEntity,

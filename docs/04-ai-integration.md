@@ -215,26 +215,27 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
 | temperature | 0.4 |
 | max_tokens | Qwen 3000（首次）/ 4000（InvalidResponse 重试）/ DeepSeek 4000 |
 | extra_body | Qwen：`{"enable_thinking":false}`；DeepSeek：`{"thinking":{"type":"disabled"}}` |
-| 输入 | 每餐目标、蛋白、忌口、时间、厨艺、最近菜名 |
+| 输入 | 每餐目标、蛋白、忌口、外卖场景、最近菜名 |
 | 输出 | 3 餐 × 2 方案 + daily_note |
 
-### 7.2 System Prompt（`plan-v1`）
+### 7.2 System Prompt（`plan-v2`）
 
 ```text
-你是一名减脂餐规划师，为一位成年人设计一天的三餐。
+你是一名减脂餐规划师，为一位成年人设计一天三餐。
 
 规则：
 1. 只输出一个 JSON 对象，不要 Markdown 代码块，不要解释文字。
-2. 中式家常菜，食材在中国超市/菜市场容易买到，步骤简单，适合标注的厨艺水平。
+2. 全部按外卖、食堂、便利店场景设计；不要设计需要用户买菜下厨的菜，也不要写烹饪步骤。
 3. 每餐给 2 个可替换方案；每餐热量接近 kcal_target（±15%），全天接近总和（±5%）。
 4. 严格避开 allergies 中的过敏原和 dislikes 中的食材；不确定的酱料不要用。
 5. 蛋白质优先，每餐至少 20g；优先高饱腹感食材（蔬菜、全谷物、瘦肉、鱼、蛋、豆制品）。
 6. 不提供医疗建议，不承诺疗效，不推荐补剂或药物。
 7. 不重复 recent_dishes 中的菜名。
-8. 严格输出以下字段，不要增加字段：
+8. prep_min 填预计出餐/排队时间（5–60 分钟）；ingredients 填这份餐的主要食材与估算克数，供过敏/忌口核对；steps 写 1–5 条点单备注或选菜建议，不要写烹饪步骤。
+9. 严格输出以下字段，不要增加字段：
    meals[{type, options[{title,kcal,protein_g,fat_g,carb_g,prep_min,
    ingredients[{name,grams}], steps[], why}]}], daily_note
-9. type 只能是 breakfast、lunch、dinner，顺序固定。
+10. type 只能是 breakfast、lunch、dinner，顺序固定。
 ```
 
 ### 7.3 User Prompt（JSON）
@@ -249,8 +250,7 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
   ],
   "allergies": ["花生"],
   "dislikes": ["香菜"],
-  "max_prep_min": 30,
-  "cooking_skill": "BEGINNER",
+  "scene": "OUTSIDE",
   "recent_dishes": ["番茄炒蛋盖饭", "香煎鸡胸"]
 }
 ```
@@ -272,7 +272,7 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
             {"name": "牛奶", "grams": 250},
             {"name": "鸡蛋", "grams": 100}
           ],
-          "steps": ["燕麦加牛奶微波 2 分钟", "鸡蛋水煮 8 分钟", "可加少量蓝莓"],
+          "steps": ["便利店选无糖燕麦杯和茶叶蛋", "牛奶选 250ml 无糖款", "不加糖浆和脆片"],
           "why": "高蛋白高纤维，上午更抗饿"
         },
         {
@@ -285,8 +285,8 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
             {"name": "生菜", "grams": 50},
             {"name": "无糖豆浆", "grams": 250}
           ],
-          "steps": ["鸡蛋煎熟", "面包夹生菜和鸡蛋", "配豆浆"],
-          "why": "准备快，蛋白质够"
+          "steps": ["外卖选全麦三明治，备注不加酱", "豆浆选无糖", "配一份生菜"],
+          "why": "点单快，蛋白质够"
         }
       ]
     }
@@ -313,15 +313,26 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
 7. 重复：三餐标题互不相同；命中 `recent_dishes`（归一化后）→ 丢弃该 option；每餐至少保留 1 个，否则修复/回退。
 8. 医疗词：命中“治疗/治愈/药物/疗效/处方” → 丢弃该 option。
 9. 归一化：去空格、全半角统一、去掉“一份/少许”等后缀；用于重复与缓存。
-10. 入库：6 条 `meal_plan`（source=AI/OFFLINE，option_index 0/1），`prompt_version=plan-v1`。
+10. 入库：日计划入库 6 条 `meal_plan`（source=AI/OFFLINE，option_index 0/1，`prompt_version=plan-v2.1`）；单餐换一换只追加该餐 2 条，`option_index` 递增，`prompt_version=plan-meal-v1`。
 11. 失败：修复 1 次；仍失败 → 使用 `assets/starter_plans.json` 当天（按星期）的示例，source=OFFLINE，UI 顶部标记“示例”。
 
 ### 7.6 生成时机与成本
 
-- 打开 S-03 且当天无缓存时自动生成；自动生成每天最多 1 次。
+- 打开 S-03 且当天无缓存时自动生成；如果缓存是 OFFLINE 且已配置 Key，也会自动尝试 AI 一次。
 - 手动“重新生成”不计入自动次数，但计入日调用上限 30；必须二次确认（“会再调用一次模型，可能产生费用”），成功后覆盖未采纳的旧计划，已采纳的记录保留。
-- “换一换”只切换本地 option，不调用 API。
-- 无 Key/无网：直接离线示例，不显示错误弹窗。
+- “换一换”调用 `plan-meal-v1`，每次只生成该餐的 2 个新方案并追加；`avoid_dishes` 传入该餐当前和历史菜名，禁止重复。
+- “看上一个”只在本地回退换菜历史，不再调用 API。
+- 无 Key/调用失败才回退离线示例；UI 必须显示“本地示例”，并允许刷新重试。失败不应伪装成“未配置 Key”。
+
+### 7.7 AI 单餐换一换（`plan-meal-v1`）
+
+- 入口：S-03 每餐卡的“换一换”。
+- 输入：`date`、`meal.type/kcal_target/protein_target`、`scene=OUTSIDE`、`allergies`、`dislikes`、`avoid_dishes`（该餐当前及历史菜名，最多 30 条）。
+- 输出：`{"meal":{"type","options":[2 项]},"daily_note"}`；只允许该餐，不重排全天。
+- 校验：type 等于请求餐次；恰好 2 个 option；title 2–30 字；单餐每项 ±15%；过敏/忌口/医疗词/重复过滤；不足 2 项或空 options → Invalid。
+- 重试：解析失败时带原输出 + `repairPrompt(issues)` 重试一次；仍失败 → `AppError.InvalidResponse`，UI Snackbar 提示，不静默回退旧菜。
+- 入库：成功方案追加到该餐，`option_index` 从当前最大值递增；其他餐完全不动；`source=AI`、`prompt_version=plan-meal-v1`。
+- 失败：保留旧方案和“看上一个”历史，不覆盖；用户可再次点击换一换重试。
 
 ## 8. 周复盘文案（review，可选）
 
@@ -420,7 +431,7 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
 |---|---|---|
 | 图片测试 | 内置测试图 + 固定问题 | 用户任何数据 |
 | 拍照识别 | 压缩照片 + 餐次 + 固定 prompt | 身高/体重/年龄/性别/历史记录 |
-| 三餐推荐 | 目标热量/蛋白、忌口、烹饪时间、厨艺、最近菜名 | 身高/体重/年龄/性别/照片 |
+| 三餐推荐 | 目标热量/蛋白、忌口、外卖场景、最近菜名 | 身高/体重/年龄/性别/照片 |
 | 周复盘 | 聚合数字（均重、摄入、记录天数） | 照片、单条记录、Key |
 
 - 首次使用 AI 前在引导/设置中明确“照片会发送给所选模型厂商”。
@@ -429,7 +440,7 @@ UI 只展示映射后的中文，不展示原始堆栈；原始 message 截断 2
 
 ## 13. Prompt 版本与回归
 
-- 常量：`vision-v1`、`plan-v1`、`review-v1`；任何提示词/字段变更必须升版本。
+- 常量：`vision-v1`、`plan-v2.1`、`plan-meal-v1`、`review-v1`；任何提示词/字段变更必须升版本。
 - `ai_call.prompt_version` 记录；回归集按版本对比成功率/误差。
 - 回归样本：20 张餐食图（中餐/外卖/包装/非食物/模糊）、10 次三餐生成、5 次周复盘。
 - 指标与验收见 [08](08-quality-and-risks.md)。

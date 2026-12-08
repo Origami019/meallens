@@ -82,7 +82,10 @@ class PlanRepository @Inject constructor(
         }
         val target = targetDao.get(date)
         val existing = mealPlanDao.getByDate(date)
-        if (existing.isNotEmpty() && !force) {
+        val cachedOffline = existing.isNotEmpty() &&
+            existing.all { it.source == PlanSource.OFFLINE }
+        val shouldGenerate = force || (cachedOffline && generator.isAiConfigured())
+        if (existing.isNotEmpty() && !shouldGenerate) {
             return PlanLoadResult.Success(
                 plans = existing,
                 target = target,
@@ -112,6 +115,14 @@ class PlanRepository @Inject constructor(
                 preservedPlans = existing.filter { it.mealType in adoptedMeals },
             )
             is PlanGenerationResult.OfflineFallback -> {
+                if (existing.isNotEmpty() && !force) {
+                    return PlanLoadResult.Success(
+                        plans = existing,
+                        target = target,
+                        source = existing.first().source,
+                        warnings = emptyList(),
+                    )
+                }
                 val day = result.day
                     ?: return PlanLoadResult.Failure("暂时无法生成餐单，请稍后重试。")
                 saveAndReturn(
@@ -122,9 +133,75 @@ class PlanRepository @Inject constructor(
                     preservedPlans = existing.filter { it.mealType in adoptedMeals },
                 )
             }
-            is PlanGenerationResult.Failure -> PlanLoadResult.Failure(
-                result.error.message ?: "生成餐单失败，请稍后再试。",
-            )
+            is PlanGenerationResult.Failure -> {
+                if (existing.isNotEmpty() && !force) {
+                    return PlanLoadResult.Success(
+                        plans = existing,
+                        target = target,
+                        source = existing.first().source,
+                        warnings = emptyList(),
+                    )
+                }
+                PlanLoadResult.Failure(
+                    result.error.message ?: "生成餐单失败，请稍后再试。",
+                )
+            }
+        }
+    }
+
+    /**
+     * Asks AI for fresh options for one meal and appends them instead of
+     * replacing the other meals or the current option history.
+     */
+    suspend fun regenerateMeal(date: String, mealType: MealType): PlanLoadResult {
+        val target = targetDao.get(date)
+            ?: return PlanLoadResult.Failure("请先生成今天的减脂目标。")
+        if (!generator.isAiConfigured()) {
+            return PlanLoadResult.Failure("还没有配置 AI Key，请先到「我的 → AI 模型」填写。")
+        }
+        val existing = mealPlanDao.getByDate(date)
+        if (existing.any { it.mealType == mealType && it.adoptedEntryId != null }) {
+            return PlanLoadResult.Failure("这餐已经记录，先撤销再让 AI 换。")
+        }
+        val existingTitles = existing
+            .filter { it.mealType == mealType }
+            .mapNotNull { it.title.trim().takeIf(String::isNotEmpty) }
+            .distinct()
+        val result = generator.generateMeal(date, mealType, existingTitles)
+        return when (result) {
+            is PlanGenerationResult.Success -> {
+                val start = (existing
+                    .filter { it.mealType == mealType }
+                    .maxOfOrNull { it.optionIndex } ?: -1) + 1
+                val generated = result.day.toEntities()
+                    .filter { it.mealType == mealType }
+                    .filter { it.title !in existingTitles }
+                    .distinctBy { it.title }
+                    .mapIndexed { index, entity ->
+                        entity.copy(
+                            id = 0,
+                            optionIndex = start + index,
+                            adoptedEntryId = null,
+                        )
+                    }
+                if (generated.isEmpty()) {
+                    return PlanLoadResult.Failure("AI 没有给出新的菜名，请再试一次。")
+                }
+                database.withTransaction {
+                    mealPlanDao.insertAll(generated)
+                }
+                val saved = mealPlanDao.getByDate(date)
+                PlanLoadResult.Success(
+                    plans = saved,
+                    target = target,
+                    source = PlanSource.AI,
+                    warnings = result.day.warnings,
+                )
+            }
+            is PlanGenerationResult.OfflineFallback ->
+                PlanLoadResult.Failure("AI 暂时不可用，仍保留原来的餐单。")
+            is PlanGenerationResult.Failure ->
+                PlanLoadResult.Failure(result.error.message ?: "换一换失败，请稍后重试。")
         }
     }
 

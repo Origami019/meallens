@@ -27,6 +27,8 @@ data class PlanUiState(
     val error: String? = null,
     val selectedMeal: MealType? = null,
     val optionIndex: Map<MealType, Int> = emptyMap(),
+    val swapHistory: Map<MealType, List<Int>> = emptyMap(),
+    val swapForward: Map<MealType, List<Int>> = emptyMap(),
     val detail: MealPlanEntity? = null,
     val pendingAdopt: MealPlanEntity? = null,
     val snackbar: String? = null,
@@ -52,6 +54,12 @@ data class PlanUiState(
 
     fun adoptedFor(mealType: MealType): MealPlanEntity? =
         plans.firstOrNull { it.mealType == mealType && it.adoptedEntryId != null }
+
+    fun canShowPrevious(mealType: MealType): Boolean =
+        swapHistory[mealType]?.isNotEmpty() == true
+
+    fun canShowNext(mealType: MealType): Boolean =
+        swapForward[mealType]?.isNotEmpty() == true
 }
 
 @HiltViewModel
@@ -88,6 +96,8 @@ class PlanViewModel @Inject constructor(
                             .mapValues { (_, options) ->
                                 options.firstOrNull { it.adoptedEntryId != null }?.optionIndex ?: 0
                             },
+                        swapHistory = emptyMap(),
+                        swapForward = emptyMap(),
                     )
                 }
                 is PlanLoadResult.Failure -> {
@@ -99,6 +109,16 @@ class PlanViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Re-checks an offline day when the screen is entered again, so adding a
+     * Key in Profile doesn't leave the user looking at a stale sample plan.
+     */
+    fun refreshIfOffline() {
+        val state = _uiState.value
+        if (state.isLoading || state.isGenerating) return
+        if (state.source == PlanSource.OFFLINE) load()
     }
 
     fun requestRefresh() {
@@ -130,6 +150,8 @@ class PlanViewModel @Inject constructor(
             showRegenerateConfirm = false,
             selectedMeal = null,
             optionIndex = emptyMap(),
+            swapHistory = emptyMap(),
+            swapForward = emptyMap(),
             detail = null,
             error = null,
         )
@@ -142,6 +164,8 @@ class PlanViewModel @Inject constructor(
             date = today.toString(),
             plans = emptyList(),
             optionIndex = emptyMap(),
+            swapHistory = emptyMap(),
+            swapForward = emptyMap(),
         )
         load()
     }
@@ -151,11 +175,100 @@ class PlanViewModel @Inject constructor(
     }
 
     fun swap(mealType: MealType) {
-        val options = _uiState.value.optionsFor(mealType)
-        if (options.size < 2) return
-        val next = ((_uiState.value.optionIndex[mealType] ?: 0) + 1) % options.size
-        _uiState.value = _uiState.value.copy(
-            optionIndex = _uiState.value.optionIndex + (mealType to next),
+        val state = _uiState.value
+        if (state.isGenerating || state.isLoading) return
+        if (state.adoptedFor(mealType) != null) {
+            _uiState.value = state.copy(snackbar = "这餐已经记录，先撤销再换")
+            return
+        }
+        val options = state.optionsFor(mealType)
+        if (options.isEmpty()) return
+        val current = (state.optionIndex[mealType] ?: 0).coerceIn(0, options.lastIndex)
+        val history = state.swapHistory[mealType].orEmpty()
+        val date = state.date
+        _uiState.value = state.copy(
+            isGenerating = true,
+            snackbar = "正在让 AI 重新搭配${mealType.label()}…",
+        )
+        viewModelScope.launch {
+            when (val result = repository.regenerateMeal(date, mealType)) {
+                is PlanLoadResult.Success -> {
+                    if (_uiState.value.date != date) return@launch
+                    val newest = result.plans
+                        .filter { it.mealType == mealType }
+                        .maxByOrNull { it.optionIndex }
+                    _uiState.value = _uiState.value.copy(
+                        plans = result.plans,
+                        target = result.target,
+                        source = result.source,
+                        optionIndex = if (newest != null) {
+                            _uiState.value.optionIndex + (mealType to newest.optionIndex)
+                        } else {
+                            _uiState.value.optionIndex
+                        },
+                        swapHistory = _uiState.value.swapHistory + (
+                            mealType to (history + current)
+                            ),
+                        swapForward = _uiState.value.swapForward - mealType,
+                        isGenerating = false,
+                        snackbar = "AI 已换了一份新方案",
+                    )
+                }
+                is PlanLoadResult.Failure -> {
+                    if (_uiState.value.date != date) return@launch
+                    _uiState.value = _uiState.value.copy(
+                        isGenerating = false,
+                        snackbar = result.message,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun MealType.label(): String = when (this) {
+        MealType.BREAKFAST -> "早餐"
+        MealType.LUNCH -> "午餐"
+        MealType.DINNER -> "晚餐"
+        MealType.SNACK -> "加餐"
+    }
+
+    fun showPrevious(mealType: MealType) {
+        val state = _uiState.value
+        val history = state.swapHistory[mealType].orEmpty()
+        if (history.isEmpty()) return
+        val previous = history.last()
+        val options = state.optionsFor(mealType)
+        if (previous !in options.indices) {
+            _uiState.value = state.copy(swapHistory = state.swapHistory - mealType)
+            return
+        }
+        val current = (state.optionIndex[mealType] ?: 0).coerceIn(0, options.lastIndex)
+        _uiState.value = state.copy(
+            optionIndex = state.optionIndex + (mealType to previous),
+            swapHistory = state.swapHistory + (mealType to history.dropLast(1)),
+            swapForward = state.swapForward + (
+                mealType to (state.swapForward[mealType].orEmpty() + current)
+                ),
+        )
+    }
+
+    fun showNext(mealType: MealType) {
+        val state = _uiState.value
+        val forward = state.swapForward[mealType].orEmpty()
+        if (forward.isEmpty()) return
+        val next = forward.last()
+        val options = state.optionsFor(mealType)
+        if (next !in options.indices) {
+            _uiState.value = state.copy(swapForward = state.swapForward - mealType)
+            return
+        }
+        val current = (state.optionIndex[mealType] ?: 0).coerceIn(0, options.lastIndex)
+        _uiState.value = state.copy(
+            optionIndex = state.optionIndex + (mealType to next),
+            swapHistory = state.swapHistory + (
+                mealType to (state.swapHistory[mealType].orEmpty() + current)
+                ),
+            swapForward = state.swapForward + (mealType to forward.dropLast(1)),
         )
     }
 

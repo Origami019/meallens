@@ -3,6 +3,8 @@ package io.github.origami019.meallens.ui.feature.plan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -80,6 +82,10 @@ fun PlanRoute(
         viewModel.consumeSnackbar()
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.refreshIfOffline()
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         PlanScreen(
             state = state,
@@ -89,6 +95,8 @@ fun PlanRoute(
             onSelectMeal = viewModel::selectMeal,
             onRefresh = viewModel::requestRefresh,
             onSwap = viewModel::swap,
+            onPrevious = viewModel::showPrevious,
+            onNext = viewModel::showNext,
             onDetail = viewModel::showDetail,
             onAdopt = viewModel::requestAdopt,
             onUndo = { planId, entryId ->
@@ -183,6 +191,8 @@ internal fun PlanScreen(
     onSelectMeal: (MealType?) -> Unit,
     onRefresh: () -> Unit,
     onSwap: (MealType) -> Unit,
+    onPrevious: (MealType) -> Unit,
+    onNext: (MealType) -> Unit,
     onDetail: (MealPlanEntity) -> Unit,
     onAdopt: (MealPlanEntity) -> Unit,
     onUndo: (Long, String) -> Unit,
@@ -205,7 +215,7 @@ internal fun PlanScreen(
             )
         }
         item {
-            PlanSummary(state = state)
+            PlanSummary(state = state, onOpenProfile = onOpenProfile)
         }
         item {
             MealFilter(selected = state.selectedMeal, onSelect = onSelectMeal)
@@ -232,8 +242,12 @@ internal fun PlanScreen(
                         mealType = mealType,
                         plan = option,
                         optionCount = state.optionsFor(mealType).size,
+                        canShowPrevious = state.canShowPrevious(mealType),
+                        canShowNext = state.canShowNext(mealType),
                         adopted = state.adoptedFor(mealType),
                         onSwap = { onSwap(mealType) },
+                        onPrevious = { onPrevious(mealType) },
+                        onNext = { onNext(mealType) },
                         onDetail = { onDetail(option) },
                         onAdopt = { onAdopt(option) },
                         onUndo = onUndo,
@@ -302,7 +316,10 @@ private fun DateHeader(
 }
 
 @Composable
-private fun PlanSummary(state: PlanUiState) {
+private fun PlanSummary(
+    state: PlanUiState,
+    onOpenProfile: () -> Unit,
+) {
     val sourceLabel = when (state.source) {
         PlanSource.AI -> "AI 生成"
         PlanSource.OFFLINE -> "本地示例"
@@ -330,7 +347,7 @@ private fun PlanSummary(state: PlanUiState) {
                 Spacer(Modifier.size(8.dp))
                 Text("今日餐单", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
-                AssistChip(onClick = {}, label = { Text(sourceLabel) })
+                AssistChip(onClick = onOpenProfile, label = { Text(sourceLabel) })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 SummaryValue(
@@ -359,7 +376,7 @@ private fun PlanSummary(state: PlanUiState) {
             }
             if (state.source == PlanSource.OFFLINE) {
                 Text(
-                    "当前没有调用 AI，展示的是离线示例餐单；热量仍按你的目标缩放。",
+                    "当前是离线示例。若已配置 Key，点右上角刷新重试；未配置则到「我的 → AI 模型」配置后，下次打开三餐会自动重新规划。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -404,13 +421,18 @@ private fun MealFilter(selected: MealType?, onSelect: (MealType?) -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MealCard(
     mealType: MealType,
     plan: MealPlanEntity,
     optionCount: Int,
+    canShowPrevious: Boolean,
+    canShowNext: Boolean,
     adopted: MealPlanEntity?,
     onSwap: () -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
     onDetail: () -> Unit,
     onAdopt: () -> Unit,
     onUndo: (Long, String) -> Unit,
@@ -454,7 +476,7 @@ private fun MealCard(
                 Text("碳水 ${plan.carbG.oneDecimal()}g", style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                "约 ${plan.prepMin} 分钟 · ${plan.why}",
+                "出餐约 ${plan.prepMin} 分钟 · ${plan.why}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -466,12 +488,26 @@ private fun MealCard(
                 )
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 if (optionCount > 1) {
                     OutlinedButton(onClick = onSwap) { Text("换一换") }
                 }
+                OutlinedButton(
+                    onClick = onPrevious,
+                    enabled = canShowPrevious,
+                ) {
+                    Text("看上一个")
+                }
+                OutlinedButton(
+                    onClick = onNext,
+                    enabled = canShowNext,
+                ) {
+                    Text("看下一个")
+                }
                 TextButton(onClick = onDetail) { Text("看食材") }
-                Spacer(Modifier.weight(1f))
                 if (currentAdopted && adopted?.adoptedEntryId != null) {
                     TextButton(onClick = {
                         adopted.adoptedEntryId?.let { entryId -> onUndo(adopted.id, entryId) }
@@ -567,7 +603,7 @@ private fun MealDetailSheet(plan: MealPlanEntity, onDismiss: () -> Unit) {
         ) {
             Text(plan.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                "${plan.kcal} kcal · ${plan.prepMin} 分钟 · ${plan.proteinG.oneDecimal()}g 蛋白",
+                "${plan.kcal} kcal · 出餐约 ${plan.prepMin} 分钟 · ${plan.proteinG.oneDecimal()}g 蛋白",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             HorizontalDivider()

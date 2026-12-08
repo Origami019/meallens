@@ -4,6 +4,7 @@ import io.github.origami019.meallens.data.local.AiRole
 import io.github.origami019.meallens.data.local.DailyTargetDao
 import io.github.origami019.meallens.data.local.DailyTargetEntity
 import io.github.origami019.meallens.data.local.MealEntryDao
+import io.github.origami019.meallens.data.local.MealType
 import io.github.origami019.meallens.data.local.UserProfileDao
 import io.github.origami019.meallens.data.local.UserProfileEntity
 import io.github.origami019.meallens.data.repository.AiSettingsRepository
@@ -23,7 +24,20 @@ class PlanGenerator @Inject constructor(
     private val mealEntryDao: MealEntryDao,
     private val starterPlanSource: StarterPlanSource,
 ) {
-    suspend fun generate(date: String): PlanGenerationResult {
+    suspend fun isAiConfigured(): Boolean {
+        val snapshot = settingsRepository.load()
+        val provider = snapshot.selectedProvider
+        val providerStatus = snapshot.providers.firstOrNull {
+            it.catalog.provider == provider
+        } ?: return false
+        return !settingsRepository.getApiKey(provider).isNullOrBlank() &&
+            providerStatus.modelId.isNotBlank()
+    }
+
+    suspend fun generate(
+        date: String,
+        avoidDishes: List<String> = emptyList(),
+    ): PlanGenerationResult {
         val profile = profileDao.get()
             ?: return PlanGenerationResult.Failure(AppError.Storage("请先完成减脂档案"))
         val target = targetDao.get(date)
@@ -47,6 +61,7 @@ class PlanGenerator @Inject constructor(
                     target = target,
                     profile = profile,
                     recentDishes = recentDishes,
+                    avoidDishes = avoidDishes,
                 ),
             ),
         )
@@ -112,6 +127,99 @@ class PlanGenerator @Inject constructor(
                 }
             }
             is PlanParseResult.Invalid -> offline(date, target, profile)
+        }
+    }
+
+    suspend fun generateMeal(
+        date: String,
+        mealType: MealType,
+        avoidDishes: List<String>,
+    ): PlanGenerationResult {
+        val profile = profileDao.get()
+            ?: return PlanGenerationResult.Failure(AppError.Storage("请先完成减脂档案"))
+        val target = targetDao.get(date)
+            ?: return PlanGenerationResult.Failure(AppError.Storage("请先生成今天的减脂目标"))
+        val snapshot = settingsRepository.load()
+        val provider = snapshot.selectedProvider
+        val providerStatus = snapshot.providers.firstOrNull {
+            it.catalog.provider == provider
+        } ?: return PlanGenerationResult.Failure(AppError.MissingApiKey(provider))
+        val apiKey = settingsRepository.getApiKey(provider)
+            ?: return PlanGenerationResult.Failure(AppError.MissingApiKey(provider))
+        val messages = listOf(
+            AiMessage.system(PlanPrompt.MEAL_SYSTEM_PROMPT),
+            AiMessage.user(
+                PlanPrompt.mealUserPrompt(
+                    date = date,
+                    target = target,
+                    profile = profile,
+                    mealType = mealType,
+                    avoidDishes = avoidDishes,
+                ),
+            ),
+        )
+        val request = AiRequest(
+            provider = provider,
+            modelId = providerStatus.modelId,
+            apiKey = apiKey,
+            role = AiRole.PLAN,
+            promptVersion = PlanPrompt.MEAL_VERSION,
+            messages = messages,
+            maxTokens = minOf(providerStatus.catalog.planMaxTokens, 2_400).coerceAtLeast(1_200),
+            temperature = PlanPrompt.MEAL_TEMPERATURE,
+            planDate = date,
+        )
+        return try {
+            val completion = aiClient.complete(request)
+            when (val parsed = PlanParser.parseMeal(
+                raw = completion.content,
+                target = target,
+                profile = profile,
+                mealType = mealType,
+                avoidDishes = avoidDishes,
+            )) {
+                is PlanParseResult.Success -> PlanGenerationResult.Success(
+                    parsed.day.copy(
+                        source = io.github.origami019.meallens.data.local.PlanSource.AI,
+                        model = providerStatus.modelId,
+                        promptVersion = PlanPrompt.MEAL_VERSION,
+                    ),
+                )
+                is PlanParseResult.Invalid -> {
+                    val repair = aiClient.complete(
+                        request.copy(
+                            messages = messages + listOf(
+                                AiMessage(role = "assistant", text = completion.content),
+                                AiMessage.user(PlanPrompt.repairPrompt(parsed.issues)),
+                            ),
+                        ),
+                    )
+                    when (val retried = PlanParser.parseMeal(
+                        raw = repair.content,
+                        target = target,
+                        profile = profile,
+                        mealType = mealType,
+                        avoidDishes = avoidDishes,
+                    )) {
+                        is PlanParseResult.Success -> PlanGenerationResult.Success(
+                            retried.day.copy(
+                                source = io.github.origami019.meallens.data.local.PlanSource.AI,
+                                model = providerStatus.modelId,
+                                promptVersion = PlanPrompt.MEAL_VERSION,
+                            ),
+                        )
+                        is PlanParseResult.Invalid -> PlanGenerationResult.Failure(
+                            AppError.InvalidResponse(
+                                retried.issues.firstOrNull()?.message ?: "AI 没有给出可用的新方案",
+                            ),
+                        )
+                    }
+                }
+            }
+        } catch (e: AppError) {
+            PlanGenerationResult.Failure(e)
+        } catch (e: Exception) {
+            PlanGenerationResult.Failure(AppError.Unknown)
         }
     }
 

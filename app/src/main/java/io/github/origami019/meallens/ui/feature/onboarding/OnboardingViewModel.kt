@@ -5,8 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.origami019.meallens.data.local.ActivityLevel
-import io.github.origami019.meallens.data.local.BodyMeasurementDao
-import io.github.origami019.meallens.data.local.BodyMeasurementEntity
 import io.github.origami019.meallens.data.local.DailyTargetDao
 import io.github.origami019.meallens.data.local.DailyTargetEntity
 import io.github.origami019.meallens.data.local.DiningMode
@@ -33,10 +31,6 @@ enum class OnboardingField {
     BIRTH_YEAR,
     HEIGHT,
     WEIGHT,
-    WAIST,
-    HIP,
-    CHEST,
-    BODY_FAT,
     TARGET_WEIGHT,
 }
 
@@ -46,10 +40,6 @@ data class OnboardingUiState(
     val birthYear: String = "",
     val heightCm: String = "",
     val currentWeightKg: String = "",
-    val waistCm: String = "",
-    val hipCm: String = "",
-    val chestCm: String = "",
-    val bodyFatPct: String = "",
     val targetWeightKg: String = "",
     val pace: Pace = Pace.STANDARD,
     val activityLevel: ActivityLevel = ActivityLevel.LIGHT,
@@ -72,10 +62,6 @@ private data class OnboardingDraft(
     val birthYear: String,
     val heightCm: String,
     val currentWeightKg: String,
-    val waistCm: String,
-    val hipCm: String,
-    val chestCm: String,
-    val bodyFatPct: String,
     val targetWeightKg: String,
     val pace: Pace,
     val activityLevel: ActivityLevel,
@@ -91,7 +77,6 @@ private data class OnboardingDraft(
 class OnboardingViewModel @Inject constructor(
     private val userProfileDao: UserProfileDao,
     private val dailyTargetDao: DailyTargetDao,
-    private val bodyMeasurementDao: BodyMeasurementDao,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     private val currentYear = LocalDate.now().year
@@ -145,38 +130,6 @@ class OnboardingViewModel @Inject constructor(
         )
     }
 
-    fun onWaistChange(value: String) = _state.update {
-        it.copy(
-            waistCm = value.filterDecimal(),
-            fieldErrors = it.fieldErrors - OnboardingField.WAIST,
-            error = null,
-        )
-    }
-
-    fun onHipChange(value: String) = _state.update {
-        it.copy(
-            hipCm = value.filterDecimal(),
-            fieldErrors = it.fieldErrors - OnboardingField.HIP,
-            error = null,
-        )
-    }
-
-    fun onChestChange(value: String) = _state.update {
-        it.copy(
-            chestCm = value.filterDecimal(),
-            fieldErrors = it.fieldErrors - OnboardingField.CHEST,
-            error = null,
-        )
-    }
-
-    fun onBodyFatChange(value: String) = _state.update {
-        it.copy(
-            bodyFatPct = value.filterDecimal(),
-            fieldErrors = it.fieldErrors - OnboardingField.BODY_FAT,
-            error = null,
-        )
-    }
-
     fun onTargetWeightChange(value: String) = _state.update {
         it.copy(
             targetWeightKg = value.filterDecimal(),
@@ -197,14 +150,6 @@ class OnboardingViewModel @Inject constructor(
 
     fun onDislikesChange(value: String) = _state.update { it.copy(dislikes = value, error = null) }
 
-    fun onDiningModeChange(mode: DiningMode) =
-        _state.update { it.copy(diningMode = mode, error = null) }
-
-    fun onMaxPrepChange(minutes: Int) = _state.update { it.copy(maxPrepMin = minutes) }
-
-    fun onCookingSkillChange(skill: String) =
-        _state.update { it.copy(cookingSkill = skill) }
-
     fun clearError() = _state.update { it.copy(error = null, fieldErrors = emptyMap()) }
 
     fun next() {
@@ -215,7 +160,7 @@ class OnboardingViewModel @Inject constructor(
             _state.update { it.copy(fieldErrors = fieldErrors, error = generalError) }
             return
         }
-        if (current.step < 6) {
+        if (current.step < 4) {
             _state.update { it.copy(step = current.step + 1, error = null) }
         } else {
             finish()
@@ -249,9 +194,7 @@ class OnboardingViewModel @Inject constructor(
                 }
             }
 
-            2 -> validateMeasurements(state, errors)
-
-            3 -> {
+            2 -> {
                 val current = state.currentWeightKg.toDoubleOrNull()
                 val target = state.targetWeightKg.toDoubleOrNull()
                 val height = state.heightCm.toDoubleOrNull()
@@ -267,31 +210,9 @@ class OnboardingViewModel @Inject constructor(
         return errors
     }
 
-    private fun validateMeasurements(
-        state: OnboardingUiState,
-        errors: MutableMap<OnboardingField, String>,
-    ) {
-        val waist = state.waistCm.toDoubleOrNull()
-        val hip = state.hipCm.toDoubleOrNull()
-        val chest = state.chestCm.toDoubleOrNull()
-        val bodyFat = state.bodyFatPct.toDoubleOrNull()
-        if (state.waistCm.isNotBlank() && (waist == null || waist !in 40.0..200.0)) {
-            errors[OnboardingField.WAIST] = "腰围请输入 40–200 cm"
-        }
-        if (state.hipCm.isNotBlank() && (hip == null || hip !in 50.0..200.0)) {
-            errors[OnboardingField.HIP] = "臀围请输入 50–200 cm"
-        }
-        if (state.chestCm.isNotBlank() && (chest == null || chest !in 50.0..200.0)) {
-            errors[OnboardingField.CHEST] = "胸围请输入 50–200 cm"
-        }
-        if (state.bodyFatPct.isNotBlank() && (bodyFat == null || bodyFat !in 3.0..60.0)) {
-            errors[OnboardingField.BODY_FAT] = "体脂率请输入 3–60%"
-        }
-    }
-
     private fun validateGeneral(state: OnboardingUiState): String? {
         if (state.step == 0 && state.sex == null) return "请选择性别"
-        if (state.step == 3) {
+        if (state.step == 2) {
             val current = state.currentWeightKg.toDoubleOrNull()
             val height = state.heightCm.toDoubleOrNull()
             if (current != null && height != null) {
@@ -311,7 +232,6 @@ class OnboardingViewModel @Inject constructor(
         val height = current.heightCm.toDoubleOrNull() ?: return
         val weight = current.currentWeightKg.toDoubleOrNull() ?: return
         val target = current.targetWeightKg.toDoubleOrNull() ?: return
-        val bodyFat = current.bodyFatPct.toDoubleOrNull()?.takeIf { it in 3.0..60.0 }
 
         val profile = NutritionProfile(
             sex = sex,
@@ -319,7 +239,6 @@ class OnboardingViewModel @Inject constructor(
             heightCm = height,
             currentWeightKg = weight,
             targetWeightKg = target,
-            bodyFatPct = bodyFat,
             activityLevel = current.activityLevel,
             pace = current.pace,
             mealSplit = listOf(30, 40, 30),
@@ -365,18 +284,17 @@ class OnboardingViewModel @Inject constructor(
                 heightCm = profile.heightCm,
                 currentWeightKg = profile.currentWeightKg,
                 targetWeightKg = profile.targetWeightKg,
-                bodyFatPct = profile.bodyFatPct,
                 activityLevel = profile.activityLevel,
                 pace = profile.pace,
                 allergiesJson = JSONArray(state.allergies.toList()).toString(),
                 dislikesJson = JSONArray(dislikes).toString(),
-                maxPrepMin = state.maxPrepMin,
-                cookingSkill = state.cookingSkill,
+                maxPrepMin = 30,
+                cookingSkill = "BEGINNER",
                 mealSplitJson = "[30,40,30]",
                 units = "METRIC",
                 calorieAdjustmentKcal = 0,
                 dayStartHour = 0,
-                diningMode = state.diningMode,
+                diningMode = DiningMode.OUTSIDE,
                 createdAt = existing?.createdAt ?: now,
                 updatedAt = now,
             ),
@@ -400,22 +318,6 @@ class OnboardingViewModel @Inject constructor(
             ),
         )
 
-        val waist = state.waistCm.toDoubleOrNull()
-        val hip = state.hipCm.toDoubleOrNull()
-        val chest = state.chestCm.toDoubleOrNull()
-        val bodyFat = state.bodyFatPct.toDoubleOrNull()?.takeIf { it in 3.0..60.0 }
-        if (waist != null || hip != null || chest != null || bodyFat != null) {
-            bodyMeasurementDao.insert(
-                BodyMeasurementEntity(
-                    date = LocalDate.now().toString(),
-                    waistCm = waist,
-                    hipCm = hip,
-                    chestCm = chest,
-                    bodyFatPct = bodyFat,
-                    createdAt = now,
-                ),
-            )
-        }
     }
 
     private suspend fun loadExistingProfile() {
@@ -424,25 +326,20 @@ class OnboardingViewModel @Inject constructor(
             _state.update { it.copy(isLoading = false) }
             return
         }
-        val latest = bodyMeasurementDao.latest()
         _state.update {
             it.copy(
                 sex = profile.sex,
                 birthYear = profile.birthYear.toString(),
                 heightCm = format(profile.heightCm),
                 currentWeightKg = format(profile.currentWeightKg),
-                waistCm = latest?.waistCm?.let(::format) ?: "",
-                hipCm = latest?.hipCm?.let(::format) ?: "",
-                chestCm = latest?.chestCm?.let(::format) ?: "",
-                bodyFatPct = (latest?.bodyFatPct ?: profile.bodyFatPct)?.let(::format) ?: "",
                 targetWeightKg = format(profile.targetWeightKg),
                 pace = profile.pace,
                 activityLevel = profile.activityLevel,
                 allergies = parseArray(profile.allergiesJson).toSet(),
                 dislikes = parseArray(profile.dislikesJson).joinToString("、"),
-                diningMode = profile.diningMode,
-                maxPrepMin = profile.maxPrepMin,
-                cookingSkill = profile.cookingSkill,
+                diningMode = DiningMode.OUTSIDE,
+                maxPrepMin = 30,
+                cookingSkill = "BEGINNER",
                 isEditing = true,
                 isLoading = false,
             )
@@ -489,18 +386,14 @@ class OnboardingViewModel @Inject constructor(
         birthYear = birthYear,
         heightCm = heightCm,
         currentWeightKg = currentWeightKg,
-        waistCm = waistCm,
-        hipCm = hipCm,
-        chestCm = chestCm,
-        bodyFatPct = bodyFatPct,
         targetWeightKg = targetWeightKg,
         pace = pace,
         activityLevel = activityLevel,
         allergies = allergies.toList(),
         dislikes = dislikes,
-        diningMode = diningMode,
-        maxPrepMin = maxPrepMin,
-        cookingSkill = cookingSkill,
+        diningMode = DiningMode.OUTSIDE,
+        maxPrepMin = 30,
+        cookingSkill = "BEGINNER",
         isEditing = isEditing,
     )
 
@@ -510,18 +403,14 @@ class OnboardingViewModel @Inject constructor(
         birthYear = birthYear,
         heightCm = heightCm,
         currentWeightKg = currentWeightKg,
-        waistCm = waistCm,
-        hipCm = hipCm,
-        chestCm = chestCm,
-        bodyFatPct = bodyFatPct,
         targetWeightKg = targetWeightKg,
         pace = pace,
         activityLevel = activityLevel,
         allergies = allergies.toSet(),
         dislikes = dislikes,
-        diningMode = diningMode,
-        maxPrepMin = maxPrepMin,
-        cookingSkill = cookingSkill,
+        diningMode = DiningMode.OUTSIDE,
+        maxPrepMin = 30,
+        cookingSkill = "BEGINNER",
         isEditing = isEditing,
         isLoading = false,
     )

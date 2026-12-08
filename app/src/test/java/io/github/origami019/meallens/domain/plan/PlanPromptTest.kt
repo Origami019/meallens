@@ -45,9 +45,25 @@ class PlanPromptTest {
         assertEquals(40, meals.getJSONObject(0).getInt("protein_target"))
         assertEquals("""["花生"]""", prompt.getJSONArray("allergies").toString())
         assertEquals("""["香菜"]""", prompt.getJSONArray("dislikes").toString())
-        assertEquals(30, prompt.getInt("max_prep_min"))
-        assertEquals("BEGINNER", prompt.getString("cooking_skill"))
+        assertEquals("OUTSIDE", prompt.getString("scene"))
         assertEquals(2, prompt.getJSONArray("recent_dishes").length())
+    }
+
+    @Test
+    fun userPromptDeduplicatesAvoidDishes() {
+        val prompt = JSONObject(
+            PlanPrompt.userPrompt(
+                date = "2026-11-01",
+                target = target(),
+                profile = profile(),
+                recentDishes = emptyList(),
+                avoidDishes = listOf("番茄牛肉意面", "番茄牛肉意面", "照烧鸡腿饭"),
+            ),
+        )
+        assertEquals(
+            """["番茄牛肉意面","照烧鸡腿饭"]""",
+            prompt.getJSONArray("avoid_dishes").toString(),
+        )
     }
 
     @Test

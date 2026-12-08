@@ -35,17 +35,12 @@ import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.Height
 import androidx.compose.material.icons.outlined.Hiking
-import androidx.compose.material.icons.outlined.Kitchen
 import androidx.compose.material.icons.outlined.Male
 import androidx.compose.material.icons.outlined.MonitorWeight
 import androidx.compose.material.icons.outlined.NoFood
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Restaurant
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.SoupKitchen
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Straighten
-import androidx.compose.material.icons.outlined.TakeoutDining
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -71,7 +66,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.origami019.meallens.data.local.ActivityLevel
-import io.github.origami019.meallens.data.local.DiningMode
 import io.github.origami019.meallens.data.local.Pace
 import io.github.origami019.meallens.data.local.Sex
 import io.github.origami019.meallens.domain.nutrition.NutritionResult
@@ -80,7 +74,6 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 private val commonAllergens = listOf("花生", "坚果", "海鲜", "乳制品", "鸡蛋", "麸质", "香菜")
-private val prepOptions = listOf(15, 30, 45, 60)
 
 @Composable
 fun OnboardingRoute(
@@ -115,18 +108,11 @@ fun OnboardingRoute(
         onBirthYear = viewModel::onBirthYearChange,
         onHeight = viewModel::onHeightChange,
         onCurrentWeight = viewModel::onCurrentWeightChange,
-        onWaist = viewModel::onWaistChange,
-        onHip = viewModel::onHipChange,
-        onChest = viewModel::onChestChange,
-        onBodyFat = viewModel::onBodyFatChange,
         onTargetWeight = viewModel::onTargetWeightChange,
         onPace = viewModel::onPaceChange,
         onActivity = viewModel::onActivityChange,
         onAllergy = viewModel::toggleAllergy,
         onDislikes = viewModel::onDislikesChange,
-        onDining = viewModel::onDiningModeChange,
-        onPrep = viewModel::onMaxPrepChange,
-        onSkill = viewModel::onCookingSkillChange,
     )
 }
 
@@ -139,18 +125,11 @@ private fun OnboardingScreen(
     onBirthYear: (String) -> Unit,
     onHeight: (String) -> Unit,
     onCurrentWeight: (String) -> Unit,
-    onWaist: (String) -> Unit,
-    onHip: (String) -> Unit,
-    onChest: (String) -> Unit,
-    onBodyFat: (String) -> Unit,
     onTargetWeight: (String) -> Unit,
     onPace: (Pace) -> Unit,
     onActivity: (ActivityLevel) -> Unit,
     onAllergy: (String) -> Unit,
     onDislikes: (String) -> Unit,
-    onDining: (DiningMode) -> Unit,
-    onPrep: (Int) -> Unit,
-    onSkill: (String) -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -184,7 +163,7 @@ private fun OnboardingScreen(
                             .height(52.dp),
                     ) {
                         Text(
-                            if (state.step == 6) {
+                            if (state.step == 4) {
                                 if (state.isSaving) "计算中…" else "完成并计算"
                             } else {
                                 "继续"
@@ -206,11 +185,9 @@ private fun OnboardingScreen(
             when (state.step) {
                 0 -> StepIdentity(state, onSex, onBirthYear)
                 1 -> StepBody(state, onHeight, onCurrentWeight)
-                2 -> StepMeasurements(state, onWaist, onHip, onChest, onBodyFat)
-                3 -> StepGoal(state, onTargetWeight, onPace)
-                4 -> StepActivity(state, onActivity)
-                5 -> StepFood(state, onAllergy, onDislikes)
-                else -> StepDining(state, onDining, onPrep, onSkill)
+                2 -> StepGoal(state, onTargetWeight, onPace)
+                3 -> StepActivity(state, onActivity)
+                else -> StepFood(state, onAllergy, onDislikes)
             }
         }
     }
@@ -243,13 +220,13 @@ private fun OnboardingTopBar(
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "${step + 1} / 7",
+                text = "${step + 1} / 5",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
         LinearProgressIndicator(
-            progress = { (step + 1) / 7f },
+            progress = { (step + 1) / 5f },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 8.dp)
@@ -387,116 +364,6 @@ private fun StepBody(
 }
 
 @Composable
-private fun StepMeasurements(
-    state: OnboardingUiState,
-    onWaist: (String) -> Unit,
-    onHip: (String) -> Unit,
-    onChest: (String) -> Unit,
-    onBodyFat: (String) -> Unit,
-) {
-    StepHeader(
-        icon = Icons.Outlined.Straighten,
-        title = "补充围度（选填）",
-        subtitle = "有体脂秤更好；没有可以跳过，不影响热量计算。",
-    )
-    Text(
-        text = "四项都可以留空，直接继续即可。",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    OutlinedTextField(
-        value = state.waistCm,
-        onValueChange = onWaist,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("腰围（cm，选填）") },
-        placeholder = { Text("例如 80") },
-        leadingIcon = {
-            Icon(Icons.Outlined.Straighten, contentDescription = null)
-        },
-        isError = state.fieldErrors[OnboardingField.WAIST] != null,
-        supportingText = state.fieldErrors[OnboardingField.WAIST]?.let { message ->
-            { Text(message) }
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-    )
-    OutlinedTextField(
-        value = state.hipCm,
-        onValueChange = onHip,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("臀围（cm，选填）") },
-        placeholder = { Text("例如 95") },
-        leadingIcon = {
-            Icon(Icons.Outlined.Straighten, contentDescription = null)
-        },
-        isError = state.fieldErrors[OnboardingField.HIP] != null,
-        supportingText = state.fieldErrors[OnboardingField.HIP]?.let { message ->
-            { Text(message) }
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-    )
-    OutlinedTextField(
-        value = state.chestCm,
-        onValueChange = onChest,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("胸围（cm，选填）") },
-        placeholder = { Text("例如 90") },
-        leadingIcon = {
-            Icon(Icons.Outlined.Straighten, contentDescription = null)
-        },
-        isError = state.fieldErrors[OnboardingField.CHEST] != null,
-        supportingText = state.fieldErrors[OnboardingField.CHEST]?.let { message ->
-            { Text(message) }
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-    )
-    OutlinedTextField(
-        value = state.bodyFatPct,
-        onValueChange = onBodyFat,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text("体脂率（%，选填）") },
-        placeholder = { Text("例如 20") },
-        leadingIcon = {
-            Icon(Icons.Outlined.MonitorWeight, contentDescription = null)
-        },
-        isError = state.fieldErrors[OnboardingField.BODY_FAT] != null,
-        supportingText = state.fieldErrors[OnboardingField.BODY_FAT]?.let { message ->
-            { Text(message) }
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        singleLine = true,
-    )
-    Text(
-        text = "体脂率来自体脂秤时，会优先用 Katch-McArdle 估算 BMR；不填则用身高体重公式。",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        ),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = "怎么量更准",
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "腰围：肋骨下缘和髂骨上缘中点，呼气末量。\n" +
-                    "臀围：臀部最宽处。\n" +
-                    "胸围：胸部最丰满处。\n" +
-                    "软尺贴皮肤但不勒肉，早上、同一位置量两次取平均。",
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-    }
-}
-
-@Composable
 private fun StepGoal(
     state: OnboardingUiState,
     onTargetWeight: (String) -> Unit,
@@ -618,7 +485,7 @@ private fun StepFood(
     StepHeader(
         icon = Icons.Outlined.NoFood,
         title = "有什么不吃",
-        subtitle = "这些只用于生成餐单时避开，不会作为医疗建议。",
+        subtitle = "这些会用于生成餐单；确认下面的档案后开始计算。",
     )
     Text("过敏 / 必须避开", style = MaterialTheme.typography.titleMedium)
     FlowRow(
@@ -642,104 +509,6 @@ private fun StepFood(
         placeholder = { Text("例如：香菜、肥肉、苦瓜（用逗号分隔）") },
         minLines = 2,
     )
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun StepDining(
-    state: OnboardingUiState,
-    onDining: (DiningMode) -> Unit,
-    onPrep: (Int) -> Unit,
-    onSkill: (String) -> Unit,
-) {
-    StepHeader(
-        icon = Icons.Outlined.Restaurant,
-        title = "你平时怎么吃",
-        subtitle = "外食和做饭会决定餐单形式；过敏和忌口仍然生效。",
-    )
-    SelectableOption(
-        title = "外食",
-        subtitle = "外卖 / 食堂，按点单和选菜建议来",
-        icon = Icons.Outlined.TakeoutDining,
-        selected = state.diningMode == DiningMode.OUTSIDE,
-        onClick = { onDining(DiningMode.OUTSIDE) },
-    )
-    SelectableOption(
-        title = "自己做",
-        subtitle = "买菜 / 下厨，按菜谱和备餐时间来",
-        icon = Icons.Outlined.SoupKitchen,
-        selected = state.diningMode == DiningMode.HOME_COOK,
-        onClick = { onDining(DiningMode.HOME_COOK) },
-    )
-
-    if (state.diningMode == DiningMode.HOME_COOK) {
-        Spacer(modifier = Modifier.height(4.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.Schedule,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp),
-            )
-            Text("每餐最多准备多久", style = MaterialTheme.typography.titleMedium)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                prepOptions.take(2).forEach { minutes ->
-                    FilterChip(
-                        selected = state.maxPrepMin == minutes,
-                        onClick = { onPrep(minutes) },
-                        label = { Text("$minutes 分钟") },
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                prepOptions.drop(2).forEach { minutes ->
-                    FilterChip(
-                        selected = state.maxPrepMin == minutes,
-                        onClick = { onPrep(minutes) },
-                        label = { Text("$minutes 分钟") },
-                    )
-                }
-            }
-        }
-        Text("厨艺水平", style = MaterialTheme.typography.titleMedium)
-        Text(
-            text = "选最接近自己的；不会限制记录热量。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf("BEGINNER" to "新手", "INTERMEDIATE" to "一般", "ADVANCED" to "熟练")
-                .forEach { (value, label) ->
-                    FilterChip(
-                        selected = state.cookingSkill == value,
-                        onClick = { onSkill(value) },
-                        label = { Text(label) },
-                    )
-                }
-        }
-    } else {
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(
-                text = "外食也能用：后续餐单会优先给点单组合、食堂选菜和份量建议。",
-                modifier = Modifier.padding(16.dp),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-    }
 
     Spacer(modifier = Modifier.height(8.dp))
     SummaryCard(state)
@@ -762,17 +531,6 @@ private fun SummaryCard(state: OnboardingUiState) {
                 "身高 / 体重",
                 "${state.heightCm.ifBlank { "-" }} cm · ${state.currentWeightKg.ifBlank { "-" }} kg",
             )
-            val measurements = buildList {
-                if (state.waistCm.isNotBlank()) add("腰 ${state.waistCm}")
-                if (state.hipCm.isNotBlank()) add("臀 ${state.hipCm}")
-                if (state.chestCm.isNotBlank()) add("胸 ${state.chestCm}")
-            }
-            if (measurements.isNotEmpty()) {
-                SummaryRow("围度（cm）", measurements.joinToString(" · "))
-            }
-            if (state.bodyFatPct.isNotBlank()) {
-                SummaryRow("体脂率", "${state.bodyFatPct}%")
-            }
             SummaryRow("目标体重", "${state.targetWeightKg.ifBlank { "-" }} kg")
             SummaryRow(
                 "节奏",
@@ -792,21 +550,10 @@ private fun SummaryCard(state: OnboardingUiState) {
                     ActivityLevel.VERY_ACTIVE -> "很高"
                 },
             )
-            SummaryRow(
-                "饮食方式",
-                if (state.diningMode == DiningMode.OUTSIDE) "外食（外卖/食堂）" else "自己做",
-            )
-            if (state.diningMode == DiningMode.HOME_COOK) {
-                SummaryRow("每餐准备", "${state.maxPrepMin} 分钟")
-                SummaryRow(
-                    "厨艺",
-                    when (state.cookingSkill) {
-                        "INTERMEDIATE" -> "一般"
-                        "ADVANCED" -> "熟练"
-                        else -> "新手"
-                    },
-                )
-            }
+            val restrictions = (state.allergies + listOfNotNull(state.dislikes.trim().takeIf { it.isNotEmpty() }))
+                .joinToString("、")
+                .ifBlank { "无" }
+            SummaryRow("忌口", restrictions)
         }
     }
 }

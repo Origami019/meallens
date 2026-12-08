@@ -202,6 +202,42 @@ class PlanParserTest {
         assertTrue((result as PlanParseResult.Invalid).issues.any { it.code == code })
     }
 
+    @Test
+    fun parsesSingleMealAndKeepsOnlyRequestedMeal() {
+        val root = JSONObject()
+            .put("meal", validPlan().getJSONArray("meals").getJSONObject(0))
+            .put("daily_note", "外食点单备注")
+        val result = PlanParser.parseMeal(
+            raw = root.toString(),
+            target = target(),
+            profile = profile(),
+            mealType = MealType.BREAKFAST,
+        )
+        val day = assertSuccess(result)
+        assertEquals(1, day.meals.size)
+        assertEquals(MealType.BREAKFAST, day.meals.first().type)
+        assertEquals(2, day.meals.first().options.size)
+        assertEquals(PlanSource.AI, day.toEntities(createdAt = 1L).first().source)
+    }
+
+    @Test
+    fun rejectsSingleMealWithAvoidedDish() {
+        val meal = validPlan().getJSONArray("meals").getJSONObject(0)
+        val options = meal.getJSONArray("options")
+        for (i in 0 until options.length()) {
+            options.getJSONObject(i).put("title", "避开的菜$i")
+        }
+        val root = JSONObject().put("meal", meal).put("daily_note", "外食点单备注")
+        val result = PlanParser.parseMeal(
+            raw = root.toString(),
+            target = target(),
+            profile = profile(),
+            mealType = MealType.BREAKFAST,
+            avoidDishes = listOf("避开的菜0", "避开的菜1"),
+        )
+        assertTrue(result is PlanParseResult.Invalid)
+    }
+
     private fun validPlan(): JSONObject {
         val root = JSONObject()
         val meals = JSONArray()

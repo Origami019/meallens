@@ -79,7 +79,7 @@ Compose Screen ──events──▶ ViewModel ──▶ UseCase ──▶ Repos
 - **Repository**：Room Flow 为单一事实来源；网络结果写库后由 Flow 驱动 UI。
 - **错误**：Repository 返回 `AppResult<T>`；ViewModel 映射为 `UiState.Error` 或 `UiEffect.ShowError`。
 
-## 5. 数据模型（Room，10 张表）
+## 5. 数据模型（Room，11 张表）
 
 > 所有时间戳为 epoch millis（UTC）；`local_date` 为用户时区下的 `YYYY-MM-DD`，用于按天聚合。
 
@@ -328,10 +328,10 @@ S-06 用户改份量 → MealRepository.confirm(entry, items) → status=CONFIRM
 S-03 → PlanRepository.get(date)
      ├─ 有 6 条 → 展示
      └─ 无 → AiClient.planDay(PlanRequest)
-             → PlanValidator（3×2、热量、过敏、字段）
+             → PlanValidator（日计划 3×2 / 单餐 2 项、热量、过敏、字段）
              ├─ 通过 → 事务插入 6 条 source=AI
              └─ 失败 → 修复 1 次；仍失败 → 插入离线示例 source=OFFLINE
-“我吃了” → 事务：insert meal_entry(source=PLAN) + optional food_item
+“就吃这个” → 事务：insert meal_entry(source=PLAN) + optional food_item
           + update meal_plan.adopted_entry_id
 ```
 
@@ -416,7 +416,7 @@ enum class ModelCatalog(
 - `OpenAiCompatibleClient`：OkHttp `Call` + `withContext(IO)`；connect 10s / read 60s / call 90s；`User-Agent: MealLens/0.1 (Android)`。429/5xx/超时最多重试 1 次，遵守 ≤30s 的 `Retry-After`，退避 1s/2s + 0–300ms 抖动；401/402/404/400 不重试。
 - 请求体手写 DTO（`data/ai/AiDtos.kt`），支持 `content` 为字符串或 parts 数组；响应取 `choices[0].message.content`，兼容 parts 数组；`usage` 缺失时 token 为 null。
 - `JsonExtractor`：去 ```json 围栏 → 截取首个 `{` 到最后一个 `}`；解析失败返回 `InvalidResponse`；数字接受 number 或 numeric string。
-- `PromptCatalog`：`vision-v1`、`plan-v1`、`review-v1`；文案见 [04](04-ai-integration.md)。
+- `PromptCatalog`：`vision-v1`、`plan-v2.1`、`plan-meal-v1`、`review-v1`；文案见 [04](04-ai-integration.md)。
 - `VisionPrompt`/`VisionParser`/`VisionAnalyzer`：vision-v1 只允许严格 JSON；解析后夹逼克数/热量/宏量/置信度并重算总热量，空 items 但有总热量时合成“整餐”，低置信/有 questions/异常热量标 `NEEDS_REVIEW`。
 - `VisionDraft`：M4-06 的可编辑结果；改克数按参考克数比例重算分项与总量，区间按原始区间比例缩放并保证 `low < total < high`；整餐兜底项固定不缩放。
 - 保存照片餐：`MealRepository.addPhotoMeal` 在 `MealLensDatabase.withTransaction` 内 upsert `meal_entry`（`status=CONFIRMED`、`source=PHOTO`、`photoPath/thumbPath`）并替换 `food_item`；照片/缩略图从 cache 复制到 `filesDir/meal_photos/`。失败保留 draft 并清理新文件；保存后 Snackbar 撤销调用 `deleteMeal` 软删除，恢复今日总额。
