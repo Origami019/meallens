@@ -4,7 +4,7 @@
 
 **v0.1.0 正式发布** · 本地优先 · 自带 AI Key · 可选 WebDAV 同步 · Material 3
 
-[下载 APK](https://github.com/Origami019/meallens/releases/tag/v0.1.0) · [Release 说明](https://github.com/Origami019/meallens/releases) · [使用文档](docs/) · [隐私说明](#隐私与数据)
+[下载 APK](dist/MealLens-0.1.0-release.apk) · [SHA-256](dist/SHA256SUMS.txt) · [使用文档](docs/) · [隐私说明](#隐私与数据)
 
 ---
 
@@ -53,8 +53,8 @@
 
 ## 下载与安装
 
-1. 打开 [v0.1.0 Release](https://github.com/Origami019/meallens/releases/tag/v0.1.0)。
-2. 下载签名的 APK 和 `.sha256` 校验文件。
+1. 下载仓库内签名 APK：[`dist/MealLens-0.1.0-release.apk`](dist/MealLens-0.1.0-release.apk)。
+2. 可选：用 [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) 校验文件完整性。
 3. 在 Android 手机上允许“安装未知来源应用”，安装 APK。
 4. 首次启动会先展示使用前说明；确认适合使用后，完成简短档案即可开始。
 
